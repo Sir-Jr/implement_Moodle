@@ -560,6 +560,99 @@ Terraform Validate #1 ❌, Terraform Plan #1 ✅.)
 **O que foi feito:** print salvo como `docs/img/evidencias/e8-actions-validate-corrigido.png`. Commit e push da correção
 do Dockerfile; acompanhamento do Docker Lint.
 
+**Continuação da P46:** push da correção do Dockerfile disparou o **Docker Lint: success** (run `46982371145`). E8
+concluída: Plan (`46962547659`, `46962796938`), Validate (`46963525729`) e Docker Lint (`46982371145`) verdes. E9
+preparada: K04 (agente Bug Fix, modelo Auto) sobre os volumes trocados do compose local (V03, item 9).
+
+### P47 — 02/12/2026
+
+```text
+estou no painel do kiro, tem que iniciar uma nova sessão? [Image #21]
+```
+
+(Image #21: Kiro com a sessão antiga da Spec aberta ("Criar tasks.md", modo Spec) e o `relatorio-kiro.md` aberto no
+editor; contador 10.64 / 50.)
+
+**O que foi feito:** orientei abrir **nova sessão** com o agente Bug Fix (a sessão da Spec reenviaria o contexto
+acumulado e usa o agente errado) e fechar sem salvar o `relatorio-kiro.md` aberto no Kiro.
+
+### P48 — 02/12/2026
+
+```text
+o kiro terminou, verifique o docker-compose.yml
+```
+
+**O que foi feito:** diff do Kiro em `docker/docker-compose.yml` correto e limpo (volumes `moodle_code` → `/var/www/html`
+e `moodle_data` → `/var/moodledata`, `# TODO` mantido, sem BOM, quebra final presente). pytest 65; `docker compose
+config` ok. O workflow Bug Fix não gerou arquivos em `.kiro/`. Impacto encontrado: volumes locais antigos
+(`docker_moodle_data` com o código, `docker_moodle_www`) precisam ser removidos antes da E10 (O33).
+
+### P49 — 02/12/2026
+
+```text
+não estou identificando o workflow do kiro [Image #22]
+```
+
+(Image #22: Kiro com o painel **WORKFLOWS** aberto — "Workflow runs: Enabling workflows allows Kiro to create and run
+multi-step workflows in your sessions. Enable in settings" — e a lista **RECIPES / Global**: autoresearch,
+feature-pipeline, goal, **investigate** ("Single-step read-only…"), publish-pr, ralph, semantic-review-multi-model. À
+direita, a sessão Bug Fix concluída com o resumo em 5 linhas; "Est. Credits Used: 0.49"; contador 11.16 / 50.)
+
+**O que foi feito:** o print revelou que os **Kiro Workflows** do enunciado (`feature-pipeline`, `investigate`) são um
+recurso próprio, desligado por padrão, e não os agentes da tela "New Session" (O34). O K04 (Bug Fix) fica como uso
+adicional do Kiro; a evidência do Entregável 5 vem de um workflow `investigate` (K05). Print salvo como
+`docs/img/evidencias/e9-kiro-bugfix-concluido.png`.
+
+### P50 — 02/12/2026
+
+```text
+é essa opção? [Image #23]
+```
+
+(Image #23: Settings do Kiro com `kiroAgent.workflows.enabled` marcado — "Let the agent create and run multi-step
+workflows in your sessions… Changes apply to new sessions" — e o aviso "Workflows enabled. Reload the window".)
+
+**O que foi feito:** confirmado; orientei recarregar a janela e abrir uma sessão nova para o K05. Print salvo como
+`docs/img/evidencias/e9-kiro-workflows-habilitado.png`.
+
+### P51 — 02/12/2026
+
+```text
+[Image #24] qual agente para essa etapa?
+```
+
+(Image #24: recipe `investigate` aberta — "Single-step read-only investigation. The orchestrator supplies a
+self-contained brief; a planner agent investigates and writes a findings report", 1 passo com o agente `wf-planner`;
+botão ▷ ao lado da recipe; nova sessão com modo "Default" e modelo Auto.)
+
+**O que foi feito:** orientei **não** escolher agente built-in (Spec/Plan/Bug Fix): o workflow usa o próprio `wf-planner`;
+manter "Default" e disparar pela recipe (▷) ou pedindo no chat para rodar o workflow `investigate`. Print salvo como
+`docs/img/evidencias/e9-kiro-recipe-investigate.png`.
+
+### P52 — 02/12/2026
+
+```text
+o kiro terminou o investigate, verifique [Image #25]
+```
+
+(Image #25: painel WORKFLOW RUNS com `investigate-moodle-postgre…` em COMPLETED ✓; card "Workflow report — investigate,
+Completed at 7:40PM, wf-planner, 0.62 credits"; resumo com causa raiz, agravante (volume) e correção recomendada.)
+
+**O que foi feito:** li o relatório inteiro (`.agents/tasks/investigate-moodle-postgres.md`, 68 linhas, sem dado
+sensível); nenhum arquivo do projeto alterado pelo workflow. Avaliação: causa raiz correta; 2 afirmações falsas e
+correção não aplicável (ver K05 em `relatorio-kiro.md`). Rascunho da descrição de 2–5 linhas para o `entrega.md`
+proposto a Sirlande. Print salvo como `docs/img/evidencias/e9-kiro-workflow-investigate-concluido.png`.
+
+### P53 — 02/12/2026
+
+```text
+ok para os commits, saldo 11.95
+```
+
+**O que foi feito:** commits da E9. Saldo do Kiro: 11,95 / 50 → K05 custou 0,79 (11,16 → 11,95). Total gasto no Kiro
+até aqui: 11,95 (K01 Spec ≈ 9,35; tarefa 2 ≈ 0,76 + diferença não explicada ≈ 0,53; K04 0,52; K05 0,79). A descrição de
+2–5 linhas do Workflow para o `entrega.md` segue como rascunho, aguardando aprovação de Sirlande.
+
 ## Erros e ocorrências
 
 | # | Data | Etapa | Tipo | O que aconteceu | Causa | Correção / situação |
@@ -596,6 +689,8 @@ do Dockerfile; acompanhamento do Docker Lint.
 | O30 | 02/12 | E8 | ferramenta / erro meu de diagnóstico | o push do commit `1898201` (que alterou `.github/workflows/terraform-plan.yml` em `feature/terraform-aws`) não disparou o workflow, embora o gatilho `push` com `branches: feature/**` e `paths` cubra o caso; eu atribuí isso ao bloqueio de workflows em forks, e a aba Actions não mostrou esse bloqueio | **causa não confirmada**; hipótese: nenhum workflow tinha rodado ainda no fork (nem o `docker-lint` com o push do Dockerfile em `f0f5fc6`), e o primeiro disparo manual "ativou" o Actions | o push seguinte disparou o plan normalmente (run `46962796938`) |
 | O31 | 02/12 | E8 | defeito do template | `terraform-validate.yml` do template usa `hashFiles()` no `if` do job: o GitHub rejeita o arquivo e registra uma execução com falha a cada push (run `46962794001`) | `hashFiles` só é permitido nos steps | condição removida (o `terraform/` já existe), com comentário explicando; `workflow_dispatch` acrescentado ao validate e ao docker-lint |
 | O32 | 02/12 | E8 | defeito do template | o `docker-lint.yml` (hadolint) reprovava o `docker/Dockerfile` do template: DL3008 (apt sem versão fixada) e 2× DL3059 (RUNs consecutivos); o hadolint reprova até em nível info | Dockerfile do template nunca tinha passado no lint (o workflow nunca tinha rodado no fork) | RUNs unificados; DL3008 ignorado só na linha do `apt-get`, com justificativa; hadolint local exit 0; build de verificação |
+| O33 | 02/12 | E9 | achado | após a correção do Kiro, o volume local antigo `docker_moodle_data` (que guardava o código) passaria a ser montado em `/var/moodledata`, misturando código e dados | renomeação de volumes nomeados sem migração | remover `docker_moodle_data` e `docker_moodle_www` antes de subir o Docker local na E10, com OK de Sirlande |
+| O34 | 02/12 | E9 | erro meu (premissa) | tratei o agente "Bug Fix" da tela New Session como o "Kiro Workflow `investigate`" do enunciado (P12); o Kiro tem um painel **Workflows** separado, desligado por padrão, com as recipes `feature-pipeline` e `investigate` | dedução pelo texto "investigate…" do agente, sem conferir os outros painéis | K04 mantido como uso real do Kiro (corrigiu um bug); evidência do Workflow refeita com a recipe `investigate` (K05). Custo do desvio: 0,52 crédito |
 
 ## Decisões
 

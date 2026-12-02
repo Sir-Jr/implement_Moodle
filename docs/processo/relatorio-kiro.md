@@ -23,8 +23,24 @@ Arquivo `.kiro/steering/projeto.md` (fica fora do Git; só `.kiro/specs/` é ver
 |---|:-:|---|---|---|
 | K01 | E2 | Spec | Spec do módulo `networking` a partir da arquitetura (D02) | **pronto para colar** |
 | K02 | E3 | Spec → Start task | executar a **tarefa 2** da Spec (VPC + data source de AZs), modelo Haiku 4.5 | **pronto** |
+| K05 | E9 | **Workflow → recipe `investigate`** | diagnóstico read-only do Docker local (por que o Moodle local não conecta sozinho ao PostgreSQL), modelo Auto | **executado** |
 | K03 | E6/E10 | Vibe | execução oficial única: `scripts/validar.sh tudo` (Docker, pytest, fmt, validate, plan), Haiku 4.5 | a escrever |
-| K04 | E9 | Workflow | Bug Fix ("investigate") sobre um problema real e pequeno, modelo Auto | a escrever |
+| K04 | E9 | Bug Fix (agente) | investigar e corrigir os volumes trocados no `docker/docker-compose.yml` local (achado do V03, item 9), modelo Auto | **pronto** |
+
+## K04 — Kiro Workflow: Bug Fix nos volumes do compose local (E9)
+
+**Antes de tudo: selecione o modelo `Auto` (1,0x)** — a execução vira evidência avaliada (Kiro Workflow, 7%).
+
+**Como usar:** no Kiro, **New Session** → agente **Bug Fix** ("Structured bug-fix workflow: investigate…"). Cole o
+texto abaixo. Aprove as fases que ele pedir; aprove a edição só se o arquivo for `docker/docker-compose.yml`.
+Tire prints do workflow **em execução** e **concluído** (fases visíveis).
+
+```text
+Investigue e corrija este problema: em docker/docker-compose.yml os nomes dos volumes estão trocados em relação ao conteúdo (moodle_data monta /var/www/html, que é o código, e moodle_www monta /var/moodledata, que são os dados). A referência correta está em docker/docker-compose.aws.yml (moodle_code → /var/www/html e moodle_data → /var/moodledata). Altere somente docker/docker-compose.yml, mantendo as linhas "# TODO:" e o restante do arquivo. Não rode docker. Grave a alteração no arquivo e, no final, responda em até 5 linhas: causa, correção e impacto para quem já tem volumes locais.
+```
+
+**Depois:** me avise e mande o saldo de créditos (antes: 10,64 / 50). Eu confiro o diff, rodo o pytest e o
+`docker compose config`, e a descrição de 2–5 linhas para o `entrega.md` sai do que o workflow realmente fez.
 
 ## K02 — Executar a tarefa 2 da Spec `networking` (E3)
 
@@ -85,3 +101,5 @@ da Spec (as três abas) — serve de evidência extra do Entregável 5.
 | K02 | 02/12 | nenhuma alteração gravada em `networking/main.tf`; créditos 9,50 → 9,67 (0,17) | o Kiro só leu `tasks.md` e `main.tf` e **exibiu** o diff (0,16 crédito); nada foi gravado — causa: prompt ambíguo do Claude (O19) | substituído pelo K02b |
 | K02b | 02/12 | o Kiro gerou o `main.tf` da tarefa 2 (com `${var.project_name}-vpc`), mas **não gravou**: "não possuo ferramenta de escrita compatível com Windows/WSL" (0,19 crédito) | limitação de ferramenta (O20) | substituído pelo K02c |
 | K02c | 02/12 | modelo **Auto**; texto de Sirlande: "tente fazer novamente, se a limitação persistir eu mesmo faço." → "main.tf gravado com sucesso" (3 tool calls, 0,41 crédito) | arquivo com BOM e sem quebra final (O21) | `terraform fmt` + quebra de linha final; código igual ao do Kiro. Tarefa 2 marcada `[x]` |
+| K04 | 02/12 | agente **Bug Fix**, modelo Auto: leu os dois compose, aplicou a troca (1ª tentativa por regex no PowerShell deixou `moodle_www` na declaração global; o próprio Kiro detectou e corrigiu), resumo em 5 linhas (causa, correção, impacto: `docker compose down -v`). Créditos 10,64 → 11,16 (0,52) | nenhum no resultado final | nenhum ajuste: diff conferido (sem BOM, `# TODO` mantido), pytest 65, `docker compose config` ok |
+| K05 | 02/12 | **Kiro Workflow** `investigate` (run `investigate-moodle-postgres-connection`, agente `wf-planner`, 1 passo, read-only), modelo Auto, modo Default; relatório em `.agents/tasks/investigate-moodle-postgres.md`; 0,62 crédito (wf-planner) + 0,1 (orquestrador) — pelo contador, 11,16 → 11,95 (0,79); nenhum arquivo do projeto alterado | 2 afirmações erradas no relatório: "o volume nomeado vazio apaga `/var/www/html` na primeira subida" (falso: o Docker copia o conteúdo da imagem para volume nomeado vazio; o deploy na AWS da E7 subiu com esse volume) e "o `COPY` do Dockerfile é anulado" (não há `COPY`; o Moodle vem de `curl` num `RUN`) | correção recomendada (ENTRYPOINT com `install.php` e `wwwroot=localhost:8080`) **não adotada**: a mesma imagem roda na EC2 e seria instalada com o endereço errado; o install rodaria como root no dataroot. Causa raiz aceita (igual ao O13); instalação CLI sob demanda mantida |
