@@ -220,6 +220,75 @@ pode fazer o commit da tarefa 1
 commitada antes do K02, para a mudança do Kiro (tarefa 2) ficar isolada no diff seguinte. TODO obsoleto do
 `variables.tf` atualizado. K02 escrito (modelo Haiku 4.5, aviso D09).
 
+### P21 — 02/12/2026
+
+```text
+mandei esse prompt, em breve eu chamo sua verificação [Image #6]
+```
+
+(Image #6: texto do K02 enviado no chat do Kiro, com "Abra .kiro/specs/networking/tasks.md," acrescentado no início.)
+
+**O que foi feito:** texto efetivamente enviado registrado literalmente em `relatorio-kiro.md`. Aguardando o fim do K02.
+
+### P22 — 02/12/2026
+
+```text
+o kiro terminou, verifique o main.tf, saldo 9.67
+```
+
+**O que foi feito:** verifiquei: `terraform/modules/networking/main.tf` **sem nenhuma alteração** (mtime 14:18, antes do
+K02; `git diff` vazio; nenhuma outra cópia do projeto no Windows). K02 custou 0,17 crédito (9,50 → 9,67). Pedi o print
+da resposta do Kiro e preparei um prompt corrigido (O19).
+
+### P23 — 02/12/2026
+
+```text
+[Image #7]
+```
+
+(Image #7: resposta do Kiro ao K02 — "1 tool call" de leitura do tasks.md, "1 tool call" de leitura do main.tf e um bloco
+`diff` com o data source `aws_availability_zones` e o `aws_vpc.main` (tag `Name = "moodle-challenge-vpc"` literal),
+sem nenhuma ferramenta de escrita; "Est. Credits Used: 0.16"; modelo Claude Haiku 4.5; contador 9.67 / 50.)
+
+**O que foi feito:** causa do O19 confirmada — **erro meu de prompt**. Prompt K02b corrigido, pedindo gravação explícita
+e o nome com `var.project_name` (a Spec ajustada no V02 exige isso; o diff exibido usava o nome literal).
+
+### P24 — 02/12/2026
+
+```text
+mandei o prompt, resposta: [Image #8]
+```
+
+(Image #8: resposta do Kiro ao K02b — duas "tool call" e a mensagem "Não possuo uma ferramenta de escrita direta de
+arquivo compatível com Windows/WSL em meu toolset atual. Deixo o código para você aplicar manualmente"; bloco `hcl` com o
+`main.tf` completo da tarefa 2, já com `Name = "${var.project_name}-vpc"`; "Est. Credits Used: 0.19"; Claude Haiku 4.5.)
+
+**O que foi feito:** O20 registrado. Recomendação: Sirlande cola o código gerado pelo Kiro no `main.tf` pelo editor do
+próprio Kiro (sem novo prompt, sem crédito); eu verifico e o relatório diz que a aplicação foi manual.
+
+### P25 — 02/12/2026
+
+```text
+pronto, [Image #9], verifique
+```
+
+(Image #9: Sirlande enviou ao Kiro, com o modelo **Auto**, o texto "tente fazer novamente, se a limitação persistir eu
+mesmo faço." (registrado como K02c em `relatorio-kiro.md`); o Kiro respondeu "3 tool calls — main.tf gravado com
+sucesso", "Est. Credits Used: 0.41".)
+
+**O que foi feito:** verifiquei o `networking/main.tf`: conteúdo fiel à tarefa 2 e à Spec (data source de AZs com
+`state = "available"`, `aws_vpc.main` com `var.vpc_cidr`, DNS ligado, `Name = "${var.project_name}-vpc"`), TODOs
+restantes mantidos. Defeitos de formato da gravação pelo Windows corrigidos (O21). `fmt`, `validate`, pytest (63) e
+`checar.sh` ok. Tarefa 2 marcada `[x]`. Corrigido também um erro meu de tratamento (O22).
+
+### P26 — 02/12/2026
+
+```text
+ok
+```
+
+**O que foi feito:** commit da tarefa 2; início das tarefas 3 a 8 pelo Claude.
+
 ## Erros e ocorrências
 
 | # | Data | Etapa | Tipo | O que aconteceu | Causa | Correção / situação |
@@ -242,6 +311,10 @@ commitada antes do K02, para a mudança do Kiro (tarefa 2) ficar isolada no diff
 | O16 | 02/12 | E2 | ambiente / incerteza | o Kiro instalado é o "Kiro Crew", interface que eu não conheço; a disciplina ensinou o fluxo Spec do Kiro (requirements → design → tasks em `.kiro/specs/`). A sessão aberta aponta para uma pasta "workspace", não para o fork | produto/versão diferente do material da aula | **resolvido** 02/12: era o produto errado (P10); o indicado pelo professor é o Kiro IDE (kiro.dev). Nenhum prompt foi enviado ao Kiro Crew, nenhum crédito gasto |
 | O17 | 02/12 | E2 | integridade | a busca por "kiro" nos materiais (P10) retornou, sem eu pedir, trechos de `entrega.md` de dois colegas (pastas `entregas/aula-11` e `entregas/aula-12`), que citam a falta da extensão `pgsql` e soluções deles | o `grep` incluiu a pasta `entregas/` | não abri os arquivos nem usei o conteúdo; a correção do `pgsql` já estava feita e commitada antes (`f0f5fc6`, achado da revisora no V01). Daqui em diante, as buscas no repositório da disciplina excluem `entregas/` |
 | O18 | 02/12 | E2 | custo | o K01 (Spec com modelo Auto) consumiu ≈ 9,35 créditos, bem acima do que eu esperava ("poucos créditos") | o fluxo Spec gera 3 documentos longos (design com ~27 KB, incluindo seções que não pedimos, como testes Conftest/OPA) | replanejar: modelo mais barato nas execuções, prompts que pedem saída curta, juntar execuções num único script (D08) |
+| O19 | 02/12 | E3 | **erro meu** (prompt) | após o K02 o `networking/main.tf` continuou intacto | hipóteses: (a) edição pendente de aprovação no modo Supervised; (b) meu prompt "responda só com o diff aplicado" foi ambíguo e o Kiro só exibiu o diff | **confirmado** (P23): o Kiro só leu arquivos e exibiu o diff — "responda só com o diff aplicado" foi lido como "mostre o diff". Custo do erro: 0,16 crédito. Corrigido no K02b; regra para os próximos prompts: pedir "grave no arquivo" e nunca "responda com o diff" |
+| O20 | 02/12 | E3 | ferramenta | no K02b o Kiro (Haiku 4.5) declarou não ter ferramenta de escrita compatível com Windows/WSL e entregou o código para aplicação manual | não confirmada: no K01 (modelo Auto, agente Spec) a escrita em `.kiro/specs/` sobre o mesmo caminho `\\wsl.localhost` funcionou; a limitação pode ser do modelo/agente nesta conversa | **resolvido** (P25): com o modelo **Auto** o Kiro gravou o arquivo (K02c, 0,41 crédito) — a limitação era do Haiku 4.5 nesta conversa, não do caminho WSL. Custo total da tarefa 2: 0,76 crédito (K02 0,16 + K02b 0,19 + K02c 0,41) |
+| O21 | 02/12 | E3 | ferramenta | o `main.tf` gravado pelo Kiro saiu com BOM UTF-8 no início e sem quebra de linha no fim: `terraform fmt -check` falhou (exit 3) | gravação feita pelo lado Windows | `terraform fmt` removeu o BOM e acrescentei a quebra final; conteúdo do Kiro inalterado. Lição: depois de toda gravação do Kiro, rodar `fmt -check` antes do commit |
+| O22 | 02/12 | E3 | erro meu | escrevi "você mesma" na resposta à P24, de novo uma forma com gênero que eu não tinha como saber (já tinha sido corrigido em O12) | descuido | daqui em diante, formas neutras ("você", "pelo editor") |
 
 ## Decisões
 

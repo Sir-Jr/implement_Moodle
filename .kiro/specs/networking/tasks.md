@@ -12,7 +12,7 @@ Implementar os recursos de rede do Moodle na AWS dentro de `terraform/modules/ne
   - Manter as variáveis `project_name` e `vpc_cidr` sem alteração.
   - _Cobre: Req 8.3_
 
-- [ ] 2. Implementar VPC e data source de AZs em `main.tf`
+- [x] 2. Implementar VPC e data source de AZs em `main.tf`
   - Declarar `data "aws_availability_zones" "available"` com `state = "available"` para obter as AZs dinâmicas.
   - Criar `aws_vpc.main` com `cidr_block = var.vpc_cidr`, `enable_dns_support = true`, `enable_dns_hostnames = true` e tag `Name = "moodle-challenge-vpc"`.
   - _Cobre: Req 1.1, 1.2, 1.3, 1.4, 2.3, 3.3_
