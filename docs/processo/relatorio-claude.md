@@ -377,6 +377,72 @@ aceito o V03, pode fazer o commit e o apply
 **O que foi feito (E7):** V03 fechado como "aceito"; commit e push da branch antes do apply (a EC2 clona do GitHub);
 `terraform apply` na mesma sessão do Lab; nenhum push na branch até o Moodle responder.
 
+**Continuação da P32 (apply):** commit `d744686` enviado antes do apply. `terraform apply`: **Apply complete! Resources:
+18 added, 0 changed, 0 destroyed** (RDS 8 min 58 s; EC2 16 s). Confirmado no Learner Lab o que o plan não alcançava:
+parameter group `postgres15` com `rds.force_ssl = 1` (R4) e `backup_retention_period = 1` (R11) foram aceitos.
+Boot da EC2 acompanhado por `curl` na página de login (sem SSH).
+
+**Continuação da P32 (boot):** a página de login respondeu **HTTP 200** às 16:46:04 (35ª tentativa; boot de ≈ 17 min
+desde 16:28, dominado pelo build da imagem na `t3.micro`). Título "Log in to the site | moodle"; `scripts/health-check.sh`
+contra o DNS público: **exit 0, "Moodle está respondendo"**. Confirma ponta a ponta: Docker + Compose v2 com SHA-256,
+clone da branch, build com `pgsql`, `install.php` via CLI no RDS com `rds.force_ssl = 1` + `PGSSLMODE=require` (a
+conexão TLS funcionou). Console da EC2 (`get-console-output`): 0 ocorrências das senhas; arquivo apagado em seguida.
+
+### P33 — 02/12/2026
+
+```text
+[Image #11],[Image #12],[Image #13],[Image #14],[Image #15],[Image #16]
+```
+
+(Seis prints de Sirlande com o ambiente no ar: Moodle "Moodle Challenge" pelo DNS público da EC2 (home e login),
+resumo e lista da EC2 `moodle-challenge-app` (Executando, `t3.micro`, IMDSv2 Required, `LabRole`, `us-east-1a`) e
+resumo e lista do RDS `moodle-challenge-db` (Disponível, PostgreSQL, `db.t3.micro`, `us-east-1a`).)
+
+**O que foi feito:** prints salvos em `docs/img/evidencias/e7-*.png`. O print do resumo da EC2 mostrava o **número da
+conta AWS** no ARN da instância: coberto no arquivo antes de salvar (O28). O IP público visível é o da EC2, efêmero e
+destruído no fim da sessão.
+
+### P34 — 02/12/2026
+
+```text
+quero logar como admin
+```
+
+**O que foi feito:** instruções para ler a senha do administrador no `terraform.tfvars` pelo terminal de Sirlande (a
+senha não passa pelo chat). `destroy` adiado até o fim do login e dos prints.
+
+### P35 — 02/12/2026
+
+```text
+[Image #17]
+```
+
+(Image #17: Moodle na AWS logado como administrador — "Welcome, Admin!", Dashboard, menu "Site administration", URL
+`/my/` no DNS público da EC2.)
+
+**O que foi feito:** print salvo como `docs/img/evidencias/e7-moodle-aws-dashboard-admin.png` (sem dado sensível).
+Prova que a instalação CLI criou o administrador e que o login funciona contra o RDS.
+
+### P36 — 02/12/2026
+
+```text
+pode destruir
+```
+
+**O que foi feito:** `terraform destroy`: **Destroy complete! Resources: 18 destroyed** (RDS removido em 1 min 53 s).
+Conferência direta na AWS: 0 EC2, 0 RDS, 0 VPC e 0 parameter group com o nome do projeto; `terraform state list`
+vazio. `terraform.tfstate` e `.backup` apagados (guardavam as senhas em texto). O `terraform.tfvars` (ignorado, 600)
+foi mantido para os próximos plans. Custo estimado da E7: ≈ 1 h de recursos ligados ≈ US$ 0,04 do orçamento do Lab (conferir no painel "Used $" do Lab).
+
+### P37 — 02/12/2026
+
+```text
+opção A, passar pelo processo de workflow no kiro, tirar evidências, e depois rodar uma verificação completa da prova, procurando vulnerabilidades e pontos de melhoria.
+```
+
+**O que foi feito:** decisão D10 (opção A). Commit das evidências da E7. Início da E8 (`terraform-plan.yml`), depois
+E9 (Kiro Workflow) e revisão final completa (vulnerabilidades e melhorias).
+
 ## Erros e ocorrências
 
 | # | Data | Etapa | Tipo | O que aconteceu | Causa | Correção / situação |
@@ -408,6 +474,7 @@ aceito o V03, pode fazer o commit e o apply
 | O25 | 02/12 | E5 | achado técnico | `db_password` aceitava `$`, `'`, `` ` ``, `\` e `#`, que quebram o `.env` do Compose (`$` é interpolado) ou o shell | a regra anterior seguia só o RDS | `validation` restrita a letras, números e `!%*+,.:;=?^_~-` (testado) |
 | O26 | 02/12 | E6 | erro meu (segurança) | gerei `plan.json` e `tfplan` no scratchpad para inspecionar o plano: os dois continham `db_password` e `moodle_admin_password` em texto puro | o Terraform não mascara variáveis no JSON nem no plano binário; eu só tinha conferido o `plan.txt` | apontado pela revisora (V03 item 8); arquivos apagados, varredura do scratchpad sem senhas, `.gitignore` cobre planos salvos. Nunca estiveram no repositório |
 | O27 | 02/12 | E6 | erro meu | ao aplicar o item 7 do V03, o `%{http_code}` do curl quebrou o `templatefile` (diretiva de template) e o plan falhou; o `validate` não acusou | sintaxe `%{` reservada no templatefile | escapado como `%%{http_code}`; renderização + shellcheck + plan ok. Lição: depois de mexer no `user_data.sh`, sempre renderizar e rodar o plan |
+| O28 | 02/12 | E7 | dado sensível | o print do resumo da EC2 (Image #13) trazia o número da conta AWS no "ARN da instância" | o console mostra o ARN completo | área do ARN coberta no PNG salvo (`e7-ec2-resumo.png`), conferida visualmente; o original fica só na pasta temporária da sessão |
 
 ## Decisões
 
@@ -422,6 +489,7 @@ aceito o V03, pode fazer o commit e o apply
 | D07 | 02/12 | Spec do K01 no modo **Spec** (fluxo padrão), não "Quick Spec" | recomendação do Claude; Sirlande executa | o enunciado exige o fluxo padrão com Requirements, Design e Tasks |
 | D08 | 02/12 | Orçamento do Kiro após o K01 (≈ 40,5 créditos): 1 tarefa da Spec com Haiku 4.5; execução oficial única (Docker + pytest + plan) com Haiku 4.5; Workflow com Auto; ≈ 25 de reserva | Sirlande (P19) | a Spec custou 9,33, muito acima do previsto |
 | D09 | 02/12 | Avisar com antecedência sempre que um prompt do Kiro exigir outro modelo | Sirlande (P18) | controle do gasto de créditos |
+| D10 | 02/12 | E8 opção A: workflow com `pull_request` + `workflow_dispatch`; até 09/12 roda sem PR; no dia 09/12, com permissão, PR no fork para o comentário do plan | Sirlande (P37) | compatibilizar o enunciado com a regra D05 |
 
 ## Pareceres da revisora
 
