@@ -1,0 +1,8 @@
+# Falsos positivos do checar.sh: valores FICTÍCIOS de exemplo nos docs do template do professor.
+# Cada linha é um regex aplicado a "arquivo:linha:trecho". Conferidos um a um em 02/12/2026.
+^docs/terraform-guide\.md:[0-9]+:aws_secret_access_key = x+$
+^docs/aws-learn-lab-setup\.md:[0-9]+:.*123456789012
+^docs/aws-learn-lab-setup\.md:[0-9]+:.*voclabs/user123456
+^docs/aws-learn-lab-setup\.md:[0-9]+:.*(SUA_SECRET_KEY_AQUI|NOVA_SECRET_KEY)
+^docs/security-practices\.md:[0-9]+:.*M!nhaS3nhaReal123
+^docs/terraform-guide\.md:[0-9]+:.*SenhaForte#2024!
