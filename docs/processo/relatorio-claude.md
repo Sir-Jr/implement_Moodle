@@ -443,6 +443,27 @@ opção A, passar pelo processo de workflow no kiro, tirar evidências, e depois
 **O que foi feito:** decisão D10 (opção A). Commit das evidências da E7. Início da E8 (`terraform-plan.yml`), depois
 E9 (Kiro Workflow) e revisão final completa (vulnerabilidades e melhorias).
 
+**Continuação da P37 (E8):** `terraform-plan.yml` implementado pelo Claude: gatilhos `pull_request` (main),
+`push` (`feature/**`) e `workflow_dispatch`; `permissions` mínimas; `concurrency`; actions fixadas por SHA
+(checkout v4.4.0, configure-aws-credentials v4.3.1 com session token, setup-terraform v3.1.2 com Terraform 1.16.0,
+github-script v7.1.0); senhas do plan geradas no runner e mascaradas (não são secrets); `init`, `validate`, `plan
+-no-color -detailed-exitcode` sem `-out`; resumo no Step Summary; comentário na PR (cria ou atualiza); passo final que
+falha com exit 1 se o plan der erro. Verificações: `actionlint` 0 problemas (inclui shellcheck dos `run:`), pytest 65,
+`checar.sh` limpo. Actions habilitado no fork; nenhum secret cadastrado ainda.
+
+### P38 — 02/12/2026
+
+```text
+opção A, porém o envio da credencial da AWS vai ser como? estará seguro e protegido?
+2- ok para o commit e push
+```
+
+**O que foi feito:** expliquei o caminho dos valores (`aws configure get` → pipe → `gh secret set`, cifragem local
+libsodium com a chave pública do repo, HTTPS, armazenamento cifrado, mascaramento nos logs, sem secrets para PRs de
+forks de terceiros) e os limites (quem tem escrita no repo; credenciais de ~4 h). Credenciais conferidas válidas.
+Meu comando de cadastro foi **bloqueado pelo classificador de permissões** do Claude Code (O29); não contornei. Commit
+feito **sem push**, até os secrets existirem.
+
 ## Erros e ocorrências
 
 | # | Data | Etapa | Tipo | O que aconteceu | Causa | Correção / situação |
@@ -475,6 +496,7 @@ E9 (Kiro Workflow) e revisão final completa (vulnerabilidades e melhorias).
 | O26 | 02/12 | E6 | erro meu (segurança) | gerei `plan.json` e `tfplan` no scratchpad para inspecionar o plano: os dois continham `db_password` e `moodle_admin_password` em texto puro | o Terraform não mascara variáveis no JSON nem no plano binário; eu só tinha conferido o `plan.txt` | apontado pela revisora (V03 item 8); arquivos apagados, varredura do scratchpad sem senhas, `.gitignore` cobre planos salvos. Nunca estiveram no repositório |
 | O27 | 02/12 | E6 | erro meu | ao aplicar o item 7 do V03, o `%{http_code}` do curl quebrou o `templatefile` (diretiva de template) e o plan falhou; o `validate` não acusou | sintaxe `%{` reservada no templatefile | escapado como `%%{http_code}`; renderização + shellcheck + plan ok. Lição: depois de mexer no `user_data.sh`, sempre renderizar e rodar o plan |
 | O28 | 02/12 | E7 | dado sensível | o print do resumo da EC2 (Image #13) trazia o número da conta AWS no "ARN da instância" | o console mostra o ARN completo | área do ARN coberta no PNG salvo (`e7-ec2-resumo.png`), conferida visualmente; o original fica só na pasta temporária da sessão |
+| O29 | 02/12 | E8 | permissão | o cadastro dos 3 secrets via `gh secret set` (opção A, autorizada por Sirlande) foi negado pelo classificador de permissões do Claude Code ("Destructive or Unwanted Actions") | envio de credenciais a serviço externo exige ação do próprio usuário | não houve contorno; comando entregue para Sirlande rodar no próprio terminal |
 
 ## Decisões
 
