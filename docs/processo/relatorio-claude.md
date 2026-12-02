@@ -542,6 +542,24 @@ e ao `docker-lint.yml` para gerar execuções verdes antes do merge, sem PR. `ac
 **O que foi feito:** print salvo como `docs/img/evidencias/e8-actions-antes-da-correcao.png` (registra a falha do
 template, O31). Commit e push da correção dos workflows; disparo manual do validate e do docker-lint.
 
+**Continuação da P45:** commit `fix(ci)…` enviado. `Terraform Validate` (manual, run `46963525729`): **success** — a
+correção do O31 funcionou. `Docker Lint` (manual, run `46963531782`): **failure** — hadolint DL3008 (linha 17) e DL3059
+(linhas 59 e 146), todos em trechos do Dockerfile do template (O32). Correção: `RUN` do `docker-php-ext-configure` +
+`install` unificados; `mkdir`/`ln -s`/`a2enmod` unificados; `# hadolint ignore=DL3008` só na linha do `apt-get`, com a
+justificativa no comentário. hadolint local: exit 0. Build completo: **ok**; `php -m` com as 10 extensões (curl, gd com JPEG, intl, mbstring, pdo_pgsql, pgsql, SimpleXML, sodium, Zend OPcache, zip); symlink `/var/www/moodledata` e `rewrite` ativos; pytest 65.
+
+### P46 — 02/12/2026
+
+```text
+ok para o commit, [Image #20]
+```
+
+(Image #20: aba Actions — Docker Lint #1 (manual) ❌, Terraform Validate #2 (manual) ✅, Terraform Plan #2 ✅,
+Terraform Validate #1 ❌, Terraform Plan #1 ✅.)
+
+**O que foi feito:** print salvo como `docs/img/evidencias/e8-actions-validate-corrigido.png`. Commit e push da correção
+do Dockerfile; acompanhamento do Docker Lint.
+
 ## Erros e ocorrências
 
 | # | Data | Etapa | Tipo | O que aconteceu | Causa | Correção / situação |
@@ -577,6 +595,7 @@ template, O31). Commit e push da correção dos workflows; disparo manual do val
 | O29 | 02/12 | E8 | permissão | o cadastro dos 3 secrets via `gh secret set` (opção A, autorizada por Sirlande) foi negado pelo classificador de permissões do Claude Code ("Destructive or Unwanted Actions") | envio de credenciais a serviço externo exige ação do próprio usuário | não houve contorno; comando entregue para Sirlande rodar no próprio terminal |
 | O30 | 02/12 | E8 | ferramenta / erro meu de diagnóstico | o push do commit `1898201` (que alterou `.github/workflows/terraform-plan.yml` em `feature/terraform-aws`) não disparou o workflow, embora o gatilho `push` com `branches: feature/**` e `paths` cubra o caso; eu atribuí isso ao bloqueio de workflows em forks, e a aba Actions não mostrou esse bloqueio | **causa não confirmada**; hipótese: nenhum workflow tinha rodado ainda no fork (nem o `docker-lint` com o push do Dockerfile em `f0f5fc6`), e o primeiro disparo manual "ativou" o Actions | o push seguinte disparou o plan normalmente (run `46962796938`) |
 | O31 | 02/12 | E8 | defeito do template | `terraform-validate.yml` do template usa `hashFiles()` no `if` do job: o GitHub rejeita o arquivo e registra uma execução com falha a cada push (run `46962794001`) | `hashFiles` só é permitido nos steps | condição removida (o `terraform/` já existe), com comentário explicando; `workflow_dispatch` acrescentado ao validate e ao docker-lint |
+| O32 | 02/12 | E8 | defeito do template | o `docker-lint.yml` (hadolint) reprovava o `docker/Dockerfile` do template: DL3008 (apt sem versão fixada) e 2× DL3059 (RUNs consecutivos); o hadolint reprova até em nível info | Dockerfile do template nunca tinha passado no lint (o workflow nunca tinha rodado no fork) | RUNs unificados; DL3008 ignorado só na linha do `apt-get`, com justificativa; hadolint local exit 0; build de verificação |
 
 ## Decisões
 

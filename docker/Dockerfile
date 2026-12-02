@@ -14,6 +14,10 @@ FROM php:8.1-apache
 # Instala as dependências de sistema necessárias para as extensões PHP
 # e ferramentas utilitárias do ambiente de produção
 # -----------------------------------------------------------------------------
+# Exceção documentada ao hadolint DL3008: fixar a versão de cada pacote Debian quebraria o build
+# sempre que o repositório publicar uma correção de segurança; a reprodutibilidade vem da tag da
+# imagem base (php:8.1-apache) e o índice é sempre atualizado no mesmo RUN.
+# hadolint ignore=DL3008
 RUN apt-get update && apt-get install -y --no-install-recommends \
     # pkg-config — necessário para que o configure do PHP encontre as bibliotecas
     pkg-config \
@@ -44,7 +48,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # Configura e instala a extensão gd com suporte a JPEG
 # (precisa de configuração prévia ao install para habilitar libjpeg)
 # -----------------------------------------------------------------------------
-RUN docker-php-ext-configure gd --with-jpeg
 
 # -----------------------------------------------------------------------------
 # Instala as extensões PHP obrigatórias para o Moodle 4.x
@@ -56,7 +59,8 @@ RUN docker-php-ext-configure gd --with-jpeg
 #   - zlib    (built-in)
 #   - json    (built-in no PHP 8+)
 # -----------------------------------------------------------------------------
-RUN docker-php-ext-install \
+RUN docker-php-ext-configure gd --with-jpeg \
+    && docker-php-ext-install \
     # Codificação multibyte de strings (obrigatório para i18n no Moodle)
     mbstring \
     # Cliente HTTP (utilizado para integração de plugins e notificações)
@@ -130,20 +134,22 @@ RUN curl -fsSL \
 # -----------------------------------------------------------------------------
 RUN mkdir -p /var/moodledata \
     && chown -R www-data:www-data /var/moodledata \
-    && chmod 0770 /var/moodledata
+    && chmod 0770 /var/moodledata \
+    && ln -s /var/moodledata /var/www/moodledata \
+    && a2enmod rewrite
 
 # -----------------------------------------------------------------------------
 # Cria symlink /var/www/moodledata -> /var/moodledata para que o instalador
 # web do Moodle encontre o diretório no caminho padrão sem precisar de
 # permissões de escrita em /var/www
 # -----------------------------------------------------------------------------
-RUN ln -s /var/moodledata /var/www/moodledata
+# (o symlink é criado no RUN do moodledata, acima, para reduzir camadas)
 
 # -----------------------------------------------------------------------------
 # Habilita os módulos Apache necessários para o Moodle
 # (rewrite é obrigatório para URLs limpas)
 # -----------------------------------------------------------------------------
-RUN a2enmod rewrite
+# (o a2enmod rewrite roda no RUN do moodledata, acima, para reduzir camadas)
 
 # -----------------------------------------------------------------------------
 # Copia o arquivo de configuração do VirtualHost customizado para o Apache
