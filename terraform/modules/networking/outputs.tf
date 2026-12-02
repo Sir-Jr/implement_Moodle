@@ -25,3 +25,8 @@ output "rds_security_group_id" {
   description = "ID do sg-db (RDS PostgreSQL)"
   value       = aws_security_group.sg_db.id
 }
+
+output "availability_zones" {
+  description = "As duas AZs usadas (índice 0 = AZ da EC2 e do RDS; índice 1 = 2ª AZ do DB Subnet Group)"
+  value       = [data.aws_availability_zones.available.names[0], data.aws_availability_zones.available.names[1]]
+}

@@ -8,16 +8,17 @@ module "networking" {
   ssh_allowed_cidr = var.ssh_allowed_cidr
 }
 
-# TODO: Instanciar o módulo database usando as subnets privadas e o SG do RDS
-# module "database" {
-#   source                = "./modules/database"
-#   project_name          = var.project_name
-#   private_subnet_ids    = module.networking.private_subnet_ids
-#   rds_security_group_id = module.networking.rds_security_group_id
-#   db_name               = var.db_name
-#   db_username           = var.db_username
-#   db_password           = var.db_password
-# }
+# Banco: RDS PostgreSQL 15 privado, nas subnets privadas, na mesma AZ da EC2.
+module "database" {
+  source                = "./modules/database"
+  project_name          = var.project_name
+  private_subnet_ids    = module.networking.private_subnet_ids
+  rds_security_group_id = module.networking.rds_security_group_id
+  availability_zone     = module.networking.availability_zones[0]
+  db_name               = var.db_name
+  db_username           = var.db_username
+  db_password           = var.db_password
+}
 
 # TODO: Instanciar o módulo compute com uma subnet pública, o SG da EC2 e os outputs de conexão do database
 # module "compute" {

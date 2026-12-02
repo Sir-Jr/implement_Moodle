@@ -305,6 +305,22 @@ pode fazer o commit e seguir para a E4, saldo atual 10.64
 A soma das estimativas exibidas pelo Kiro dava ≈ 10,08 (9,33 + 0,16 + 0,19 + 0,41 − arredondamentos); a diferença de
 ≈ 0,56 não tem causa conhecida (o contador real é a referência; as "Est. Credits Used" por resposta subestimam).
 
+**Continuação da P27 (E4):** módulo `database` implementado pelo Claude: `aws_db_subnet_group` (2 privadas, com
+`validation` ≥ 2), `aws_db_parameter_group` `postgres15` com `rds.force_ssl = 1` (R4), `aws_db_instance` PG 15
+`db.t3.micro` 20 GB gp3 cifrado, privado, Single-AZ fixado na AZ da EC2 (novo output `availability_zones` no
+networking), backup 1 dia + janelas (R11), `skip_final_snapshot`/`deletion_protection = false`; 6 outputs (usuário e
+senha sensíveis). Raiz: `module "database"` ligado; `validation` de `db_name`, `db_username` e `db_password` com as
+regras do RDS — testadas com `terraform console` (6 senhas e 4 usuários, recusas corretas). `architecture-design.md`
+v1.2. **Limite honesto:** R4 e R11 só são confirmados no `apply` (o `plan` não consulta restrições do Learner Lab).
+
+### P28 — 02/12/2026
+
+```text
+pode fazer o commit e seguir para a E5
+```
+
+**O que foi feito:** commit da E4; início da E5 (`compute`, `user_data.sh`, compose da AWS, outputs da raiz).
+
 ## Erros e ocorrências
 
 | # | Data | Etapa | Tipo | O que aconteceu | Causa | Correção / situação |

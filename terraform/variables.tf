@@ -41,16 +41,32 @@ variable "db_name" {
   description = "Nome do banco de dados do Moodle no RDS"
   type        = string
   default     = "moodle"
+
+  validation {
+    condition     = can(regex("^[a-zA-Z][a-zA-Z0-9_]{0,62}$", var.db_name))
+    error_message = "db_name deve começar com letra e ter só letras, números e _ (até 63 caracteres)."
+  }
 }
 
 variable "db_username" {
   description = "Usuário mestre do RDS PostgreSQL"
   type        = string
   sensitive   = true
+
+  validation {
+    condition     = can(regex("^[a-zA-Z][a-zA-Z0-9_]{0,62}$", var.db_username)) && lower(var.db_username) != "rdsadmin"
+    error_message = "db_username deve começar com letra, ter só letras, números e _ e não pode ser rdsadmin (reservado)."
+  }
 }
 
 variable "db_password" {
   description = "Senha do usuário mestre do RDS PostgreSQL"
   type        = string
   sensitive   = true
+
+  # Regras do RDS: 8 a 128 caracteres, sem / " @ nem espaço.
+  validation {
+    condition     = can(regex("^[^/\"@ ]{8,128}$", var.db_password))
+    error_message = "db_password deve ter de 8 a 128 caracteres, sem / \" @ ou espaço (regras do RDS)."
+  }
 }

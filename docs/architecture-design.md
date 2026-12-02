@@ -1,7 +1,7 @@
 # Design de Arquitetura — Moodle na AWS (Learner Lab)
 
 > **Autoria:** Sirlande Martins (RA 6325269) · **Disciplina:** DevOps 2026.2 — UniFAAT
-> **Versão:** 1.1 (E1) · **Data:** 02/12/2026 · **Região:** `us-east-1`
+> **Versão:** 1.2 (E4) · **Data:** 02/12/2026 · **Região:** `us-east-1`
 >
 > Este documento é o **contrato da solução**: o código Terraform implementa o que está aqui, a Spec do
 > Kiro (`.kiro/specs/networking/`) parte daqui, e a revisão confere o código contra ele. Mudou o código,
@@ -188,12 +188,24 @@ Senha e usuário do banco **não** saem como output da raiz: ficam só entre os 
 `db_subnet_group_name` = `aws_db_subnet_group` com as duas subnets privadas (2 AZs) e `vpc_security_group_ids = [sg-db]`.
 `availability_zone` é **fixada na 1ª AZ** (a mesma da EC2): sem isso, um RDS Single-AZ pode ser criado em qualquer AZ do
 subnet group, e o tráfego EC2 → RDS entre AZs seria cobrado e teria mais latência.
-Por ser ambiente de laboratório: `skip_final_snapshot = true` e `deletion_protection = false` (o `destroy` precisa
-funcionar no fim da sessão). `backup_retention_period = 1` e janela de manutenção fixa, **a confirmar na E4**,
-porque o Lab pode limitar.
+Por ser ambiente de laboratório: `skip_final_snapshot = true`, `deletion_protection = false` e
+`apply_immediately = true` (o `destroy` precisa funcionar no fim da sessão). Backup automático com
+`backup_retention_period = 1` dia, janela de backup `06:00-06:30` UTC e de manutenção `dom 07:00-07:30` UTC
+(madrugada no Brasil), `auto_minor_version_upgrade = true` e `copy_tags_to_snapshot = true`.
 
-Outputs do módulo, consumidos pelo `compute`: `db_host`, `db_port`, `db_name`, `db_username` (sensível) e
-`db_password` (sensível).
+**Conexão cifrada obrigatória.** Um `aws_db_parameter_group` próprio (família `postgres15`) define
+`rds.force_ssl = 1`: o RDS recusa conexões sem TLS. O Moodle conecta pelo `libpq`, cujo `sslmode` padrão (`prefer`)
+negocia TLS sozinho quando o servidor oferece, então nenhuma configuração extra é necessária no Moodle.
+O backup de 1 dia e o parameter group só são confirmados no `apply` (o `plan` não consulta as restrições do Learner
+Lab); se o Lab recusar algum deles, o ajuste e o motivo entram no histórico deste documento.
+
+**Validação das credenciais na raiz.** As variáveis `db_name`, `db_username` e `db_password` têm `validation` com as
+regras do RDS (nome e usuário começando por letra, só letras, números e `_`; usuário diferente de `rdsadmin`; senha de
+8 a 128 caracteres, sem `/`, `"`, `@` ou espaço). Um valor inválido falha no `terraform plan`, e não depois de minutos
+de `apply`.
+
+Outputs do módulo, consumidos pelo `compute`: `db_host`, `db_port`, `db_name`, `db_username` (sensível),
+`db_password` (sensível) e `db_endpoint` (host:porta, para diagnóstico).
 
 ## Segurança
 
@@ -321,3 +333,4 @@ acesso. Pela LGPD (Lei 13.709/2018), notas e histórico acadêmico exigem cuidad
 |---|---|---|
 | 1.0 | 02/12/2026 | Primeira versão (etapa E1), antes da implementação dos módulos |
 | 1.1 | 02/12/2026 | Ajustes do parecer V01: AZ do RDS fixada, extensão `pgsql`, outputs da raiz, VPC no custo, orçamento do Learner Lab, premissas do IMDS e do `git clone` |
+| 1.2 | 02/12/2026 | E4: parameter group com `rds.force_ssl = 1`, backup e janelas definidos, validação das credenciais |
