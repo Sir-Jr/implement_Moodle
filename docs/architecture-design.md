@@ -1,7 +1,7 @@
 # Design de Arquitetura — Moodle na AWS (Learner Lab)
 
 > **Autoria:** Sirlande Martins (RA 6325269) · **Disciplina:** DevOps 2026.2 — UniFAAT
-> **Versão:** 1.4 (E6) · **Data:** 02/12/2026 · **Região:** `us-east-1`
+> **Versão:** 1.5 (E8) · **Data:** 02/12/2026 · **Região:** `us-east-1`
 >
 > Este documento é o **contrato da solução**: o código Terraform implementa o que está aqui, a Spec do
 > Kiro (`.kiro/specs/networking/`) parte daqui, e a revisão confere o código contra ele. Mudou o código,
@@ -257,6 +257,7 @@ obrigatório impede que uma falha de SSRF no PHP leia as credenciais temporária
 | Tráfego HTTP sem TLS | o ACM e o Route 53 não estão disponíveis no Learner Lab | **usar apenas dados fictícios** (ver Governança) | ALB + certificado ACM + redirecionamento 80→443 |
 | Binário do Compose baixado do GitHub no boot | o `dnf` do AL2023 não traz o plugin Compose v2 | versão fixada + conferência do SHA-256 do release (protege contra corrupção, não contra um release comprometido) | imagem própria (AMI ou ECR) com as ferramentas já instaladas e assinadas |
 | Senhas no argv do `php install.php` | o `install.php` só recebe as credenciais por parâmetro | janela de minutos no primeiro boot, instância de uso único, sem outros usuários locais | instalação a partir de um `config.php` gerado com as credenciais lidas do Secrets Manager |
+| Chaves temporárias do Lab em secrets do GitHub | a prova exige `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` e `AWS_SESSION_TOKEN` no workflow | credenciais de ~4 h, repositório com um único autor, `permissions` mínimas e actions fixadas por SHA no workflow | **OIDC**: o GitHub emite um token de identidade do workflow e a AWS o troca por credenciais de minutos para uma role só de leitura (plan); nenhuma chave guardada no GitHub. Não aplicado: o Lab bloqueia criar o OIDC provider e a role |
 | Porta 80 aberta ao mundo | requisito funcional (site público) | só o Apache escuta; o SSH fica fechado por padrão | WAF na frente do ALB |
 
 ## Escalabilidade
@@ -279,6 +280,11 @@ ou um ALB com domínio próprio resolve isso.
 | Sessões/cache | arquivos locais | ElastiCache Redis (o Moodle suporta Redis para sessão e MUC) | novo `aws_elasticache_cluster` |
 | Banco | Single-AZ `db.t3.micro` | Multi-AZ, classe `db.t3.medium`+ e réplica de leitura para relatórios | `multi_az = true`, `instance_class` por variável, `aws_db_instance` réplica |
 | Imagem | build no boot | imagem publicada no Amazon ECR por pipeline (Aula 09) | `user_data` faz `docker pull` em vez de `build`; boot muito mais rápido |
+
+**Pipeline de CI/CD.** O `terraform-plan.yml` roda o plan em PR para `main`, em push nas branches `feature/**` e
+manualmente; publica o plan como comentário na PR e falha se o plan der erro. Em produção, o passo seguinte seria
+autenticar por OIDC em vez de secrets, separar uma role só de leitura (plan) de uma role protegida (apply) e exigir
+aprovação num GitHub Environment antes de qualquer `apply`.
 
 O código já está preparado para parte disso: os módulos recebem tamanhos por variável, as 2 subnets públicas já
 existem e o DB Subnet Group já cobre 2 AZs.
@@ -360,3 +366,4 @@ acesso. Pela LGPD (Lei 13.709/2018), notas e histórico acadêmico exigem cuidad
 | 1.2 | 02/12/2026 | E4: parameter group com `rds.force_ssl = 1`, backup e janelas definidos, validação das credenciais |
 | 1.3 | 02/12/2026 | E5: passos reais do `user_data.sh` (Compose com SHA-256, build + `--no-build`, verificação final), validação das senhas para o `.env`, output `moodle_url`, risco do binário baixado |
 | 1.4 | 02/12/2026 | Ajustes do parecer V03: `PGSSLMODE=require`, `--chmod=2770`, verificação final com `Host` e HTTP 200, volumes renomeados, limitação do `wwwroot` entre sessões do Lab, risco das senhas no argv |
+| 1.5 | 02/12/2026 | E8: workflow `terraform-plan.yml`; OIDC documentado como evolução e risco residual dos secrets |

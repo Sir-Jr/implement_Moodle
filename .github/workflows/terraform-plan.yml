@@ -15,6 +15,9 @@
 #
 # Boas práticas aplicadas: permissões mínimas, concurrency, actions fixadas por SHA,
 # versão do Terraform fixada, timeout e falha explícita se o plan der erro (exit 1).
+#
+# Em produção: OIDC (permissions: id-token: write + role-to-assume) em vez de chaves em secrets.
+# Não aplicado aqui: o Learner Lab bloqueia criar IAM e a prova exige os 3 secrets com session token.
 # =============================================================================
 
 name: Terraform Plan

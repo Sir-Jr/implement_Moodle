@@ -464,6 +464,67 @@ forks de terceiros) e os limites (quem tem escrita no repo; credenciais de ~4 h)
 Meu comando de cadastro foi **bloqueado pelo classificador de permissões** do Claude Code (O29); não contornei. Commit
 feito **sem push**, até os secrets existirem.
 
+### P39 — 02/12/2026
+
+```text
+antes de rodar, esse procedimento está sendo pedido na prova?
+```
+
+**O que foi feito:** citei o Entregável 4, passo 2 (os 3 secrets com esses nomes) e o critério "autentica com session
+token"; o método de cadastro não é especificado (o stub sugere a interface web).
+
+### P40 — 02/12/2026
+
+```text
+em um cenário de aplicação profissional e confiável, a opção por comando é adequada?
+```
+
+**O que foi feito:** comparação comando × interface (o comando evita área de transferência e erro de cola) e práticas
+profissionais (OIDC sem secrets, role de menor privilégio, Environments com aprovação, SSO local), com o que o Lab
+permite.
+
+### P41 — 02/12/2026
+
+```text
+aplicar o OIDC nessa prova faz sentido?
+```
+
+**O que foi feito:** recomendação D11 — não aplicar OIDC (o Lab bloqueia IAM e o enunciado exige os 3 secrets com
+session token); documentar como evolução no `architecture-design.md`.
+
+### P42 — 02/12/2026
+
+```text
+confirmo, mande o comando para eu rodar.
+```
+
+**O que foi feito:** D11 confirmado; comando de cadastro dos secrets entregue para Sirlande rodar.
+
+### P43 — 02/12/2026
+
+```text
+[saída do comando executado por Sirlande com "!": for k in aws_access_key_id aws_secret_access_key aws_session_token; do aws configure get $k | tr -d '\n' | gh secret set "$(echo $k | tr a-z A-Z)" -R Sir-Jr/implement_Moodle; done; gh secret list -R Sir-Jr/implement_Moodle]
+AWS_ACCESS_KEY_ID	2026-12-02T20:18:48Z
+AWS_SECRET_ACCESS_KEY	2026-12-02T20:18:49Z
+AWS_SESSION_TOKEN	2026-12-02T20:18:51Z
+```
+
+**O que foi feito:** 3 secrets cadastrados por Sirlande (só nomes e datas na saída). Push do commit `1898201`: **nenhum
+workflow disparou** (O30). Pedi para conferir a aba Actions.
+
+### P44 — 02/12/2026
+
+```text
+[Image #18]
+```
+
+(Image #18: aba Actions do fork — workflows listados, "0 workflow runs", **sem** o aviso de bloqueio de fork.)
+
+**O que foi feito:** minha hipótese (bloqueio de workflows em fork) estava errada. Disparo manual com
+`gh workflow run terraform-plan.yml --ref feature/terraform-aws` funcionou: run `46962547659`, **success** —
+`terraform validate` "Success!" e **`Plan: 18 to add, 0 to change, 0 to destroy`** no GitHub Actions; senhas como `***`
+no log; nenhuma chave AWS no log. Notas de OIDC acrescentadas ao workflow e ao `architecture-design.md` v1.5 (D11).
+
 ## Erros e ocorrências
 
 | # | Data | Etapa | Tipo | O que aconteceu | Causa | Correção / situação |
@@ -497,6 +558,7 @@ feito **sem push**, até os secrets existirem.
 | O27 | 02/12 | E6 | erro meu | ao aplicar o item 7 do V03, o `%{http_code}` do curl quebrou o `templatefile` (diretiva de template) e o plan falhou; o `validate` não acusou | sintaxe `%{` reservada no templatefile | escapado como `%%{http_code}`; renderização + shellcheck + plan ok. Lição: depois de mexer no `user_data.sh`, sempre renderizar e rodar o plan |
 | O28 | 02/12 | E7 | dado sensível | o print do resumo da EC2 (Image #13) trazia o número da conta AWS no "ARN da instância" | o console mostra o ARN completo | área do ARN coberta no PNG salvo (`e7-ec2-resumo.png`), conferida visualmente; o original fica só na pasta temporária da sessão |
 | O29 | 02/12 | E8 | permissão | o cadastro dos 3 secrets via `gh secret set` (opção A, autorizada por Sirlande) foi negado pelo classificador de permissões do Claude Code ("Destructive or Unwanted Actions") | envio de credenciais a serviço externo exige ação do próprio usuário | não houve contorno; comando entregue para Sirlande rodar no próprio terminal |
+| O30 | 02/12 | E8 | ferramenta / erro meu de diagnóstico | o push do commit `1898201` (que alterou `.github/workflows/terraform-plan.yml` em `feature/terraform-aws`) não disparou o workflow, embora o gatilho `push` com `branches: feature/**` e `paths` cubra o caso; eu atribuí isso ao bloqueio de workflows em forks, e a aba Actions não mostrou esse bloqueio | **causa não confirmada** | o disparo manual (`workflow_dispatch`) funcionou e gerou a evidência; o próximo push, que altera o workflow, serve de teste do gatilho |
 
 ## Decisões
 
@@ -512,6 +574,7 @@ feito **sem push**, até os secrets existirem.
 | D08 | 02/12 | Orçamento do Kiro após o K01 (≈ 40,5 créditos): 1 tarefa da Spec com Haiku 4.5; execução oficial única (Docker + pytest + plan) com Haiku 4.5; Workflow com Auto; ≈ 25 de reserva | Sirlande (P19) | a Spec custou 9,33, muito acima do previsto |
 | D09 | 02/12 | Avisar com antecedência sempre que um prompt do Kiro exigir outro modelo | Sirlande (P18) | controle do gasto de créditos |
 | D10 | 02/12 | E8 opção A: workflow com `pull_request` + `workflow_dispatch`; até 09/12 roda sem PR; no dia 09/12, com permissão, PR no fork para o comentário do plan | Sirlande (P37) | compatibilizar o enunciado com a regra D05 |
+| D11 | 02/12 | OIDC não aplicado; documentado como evolução e risco residual no `architecture-design.md` | Sirlande (P42), por recomendação do Claude (P41) | Learner Lab bloqueia IAM; o enunciado exige secrets com session token |
 
 ## Pareceres da revisora
 
