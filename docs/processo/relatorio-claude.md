@@ -664,6 +664,74 @@ resumo do `wf-planner` e o caminho do relatório `.agents/tasks/investigate-mood
 
 **O que foi feito:** `docs/img/evidencias/e9-kiro-workflow-investigate-concluido.png` substituído pelo novo print.
 
+### P55 — 02/12/2026
+
+```text
+concordo com a ordem, pode remover os volumes, mas antes quero confirmar o docker lint que não está verde no all workflows do git hub, e o documento oidc [Image #27]
+```
+
+(Image #27: aba Actions com 7 runs — Docker Lint #3 e #2 ✅ (push), Docker Lint #1 ❌ (manual), Terraform Validate #2 ✅,
+Terraform Plan #2 ✅, Terraform Validate #1 ❌ (push do commit "docs: documenta oidc…"), Terraform Plan #1 ✅.)
+
+**O que foi feito:** expliquei que os ❌ são runs anteriores às correções (Docker Lint #1 → O32; Terraform Validate #1 →
+O31; o nome do run é o título do commit, não o documento de OIDC) e recomendei mantê-los no histórico como antes/depois.
+Mostrei os 3 trechos de OIDC (`architecture-design.md` linhas 260 e 286; `terraform-plan.yml` linha 19). Print salvo
+como `docs/img/evidencias/e8-actions-depois-da-correcao.png`. **E10:** removidos `docker_moodle_data`,
+`docker_moodle_www` e `docker_db_data` (o último estava preso ao contêiner `docker-db-1` em "Created", da Aula 11,
+removido com `docker compose down` só deste projeto; os outros projetos Docker não foram tocados). `.env` local conferido
+sem exibir valores (600, ignorado, chaves completas, senhas do banco coincidentes, sem senha de exemplo).
+`docker compose up -d --build`: `docker-db-1` healthy, `docker-moodle-1` Up `8080->80`; `http://localhost:8080` →
+instalador "Moodle 4.1.22+"; `health-check.sh` ✓; o volume novo `moodle_code` contém o código (desmente de novo a
+afirmação do Kiro no K05).
+
+### P56 — 02/12/2026
+
+```text
+opção A, pode instalar pela linha de comando
+```
+
+**O que foi feito:** instalação CLI no contêiner local, como `www-data`, com as senhas lidas do ambiente do contêiner
+(`.env`), `wwwroot=http://localhost:8080`, `--chmod=2770`: **"Installation completed successfully."** (exit 0; log
+temporário apagado do contêiner). `/login/index.php` → **HTTP 200** "Log in to the site | moodle". Persistência:
+`docker compose restart moodle` → HTTP 200 de novo (critério de volumes da rubrica do template).
+
+### P57 — 02/12/2026
+
+```text
+[Image #28], [Image #29], [Image #30],[Image #31],[Image #32], [Image #33]
+```
+
+(Seis prints do Moodle local: home "Moodle Challenge", login com a senha mascarada, Dashboard "Hi, Admin!" em
+`localhost:8080/my/`, My courses, Site administration e o perfil "Admin User" com o último IP `172.18.0.1` (rede
+interna do Docker).)
+
+**O que foi feito:** prints salvos como `docs/img/evidencias/e10-moodle-local-*.png` (nenhum dado sensível). README
+reescrito (pré-requisitos, estrutura, ambiente local com a instalação CLI, Terraform passo a passo com a URL pública,
+destroy, CI/CD atualizado). `checar.sh` (links ok) e `pytest -v`: **65 passed**. Falta o print do `docker compose ps`.
+
+### P58 — 02/12/2026
+
+```text
+[Image #34], [Image #35], [Image #36]
+```
+
+(Image #34: `docker.exe compose ps` — `docker-db-1` postgres:15 "Up 28 minutes (healthy)" 5432/tcp; `docker-moodle-1`
+docker-moodle "Up 25 minutes" `0.0.0.0:8080->80/tcp`. Images #35 e #36: `pytest -v` com os 65 testes listados e
+"65 passed in 0.53s".)
+
+**O que foi feito:** prints salvos como `e10-docker-compose-ps.png`, `e10-pytest-v-parte1.png` e
+`e10-pytest-v-parte2.png`. E10 pronta para commit.
+
+### P59 — 02/12/2026
+
+```text
+ok para o commit, o laboratorio acabou a sessão, se precisar iniciar novamente me avise
+```
+
+**O que foi feito:** commit da E10; início da E11 (V04 da revisora + revisão de segurança). Sessão do Lab encerrada
+(sem recursos ativos: tudo destruído na E7); as credenciais locais e os secrets do GitHub agora estão expirados — o
+`terraform-plan.yml` falhará até nova atualização (esperado).
+
 ## Erros e ocorrências
 
 | # | Data | Etapa | Tipo | O que aconteceu | Causa | Correção / situação |
@@ -700,7 +768,7 @@ resumo do `wf-planner` e o caminho do relatório `.agents/tasks/investigate-mood
 | O30 | 02/12 | E8 | ferramenta / erro meu de diagnóstico | o push do commit `1898201` (que alterou `.github/workflows/terraform-plan.yml` em `feature/terraform-aws`) não disparou o workflow, embora o gatilho `push` com `branches: feature/**` e `paths` cubra o caso; eu atribuí isso ao bloqueio de workflows em forks, e a aba Actions não mostrou esse bloqueio | **causa não confirmada**; hipótese: nenhum workflow tinha rodado ainda no fork (nem o `docker-lint` com o push do Dockerfile em `f0f5fc6`), e o primeiro disparo manual "ativou" o Actions | o push seguinte disparou o plan normalmente (run `46962796938`) |
 | O31 | 02/12 | E8 | defeito do template | `terraform-validate.yml` do template usa `hashFiles()` no `if` do job: o GitHub rejeita o arquivo e registra uma execução com falha a cada push (run `46962794001`) | `hashFiles` só é permitido nos steps | condição removida (o `terraform/` já existe), com comentário explicando; `workflow_dispatch` acrescentado ao validate e ao docker-lint |
 | O32 | 02/12 | E8 | defeito do template | o `docker-lint.yml` (hadolint) reprovava o `docker/Dockerfile` do template: DL3008 (apt sem versão fixada) e 2× DL3059 (RUNs consecutivos); o hadolint reprova até em nível info | Dockerfile do template nunca tinha passado no lint (o workflow nunca tinha rodado no fork) | RUNs unificados; DL3008 ignorado só na linha do `apt-get`, com justificativa; hadolint local exit 0; build de verificação |
-| O33 | 02/12 | E9 | achado | após a correção do Kiro, o volume local antigo `docker_moodle_data` (que guardava o código) passaria a ser montado em `/var/moodledata`, misturando código e dados | renomeação de volumes nomeados sem migração | remover `docker_moodle_data` e `docker_moodle_www` antes de subir o Docker local na E10, com OK de Sirlande |
+| O33 | 02/12 | E9 | achado | após a correção do Kiro, o volume local antigo `docker_moodle_data` (que guardava o código) passaria a ser montado em `/var/moodledata`, misturando código e dados | renomeação de volumes nomeados sem migração | **resolvido** (P55): os 3 volumes antigos removidos com OK de Sirlande; ambiente local recriado do zero |
 | O34 | 02/12 | E9 | erro meu (premissa) | tratei o agente "Bug Fix" da tela New Session como o "Kiro Workflow `investigate`" do enunciado (P12); o Kiro tem um painel **Workflows** separado, desligado por padrão, com as recipes `feature-pipeline` e `investigate` | dedução pelo texto "investigate…" do agente, sem conferir os outros painéis | K04 mantido como uso real do Kiro (corrigiu um bug); evidência do Workflow refeita com a recipe `investigate` (K05). Custo do desvio: 0,52 crédito |
 
 ## Decisões
