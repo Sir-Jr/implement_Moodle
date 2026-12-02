@@ -6,3 +6,5 @@
 ^docs/aws-learn-lab-setup\.md:[0-9]+:.*(SUA_SECRET_KEY_AQUI|NOVA_SECRET_KEY)
 ^docs/security-practices\.md:[0-9]+:.*M!nhaS3nhaReal123
 ^docs/terraform-guide\.md:[0-9]+:.*SenhaForte#2024!
+# Exemplo fictício de CIDR /0 recusado pela validation do SSH (Spec networking e parecer V02)
+:1\.2\.3\.4$

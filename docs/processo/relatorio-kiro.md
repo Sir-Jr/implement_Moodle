@@ -49,4 +49,4 @@ da Spec (as três abas) — serve de evidência extra do Entregável 5.
 
 | ID | Data | Resultado | Erros | Ajustes manuais e por quê |
 |---|---|---|---|---|
-| — | — | — | — | — |
+| K01 | 02/12 | Spec `networking` gerada: requirements (11 requisitos EARS), design (~27 KB), tasks (8, nenhuma executada). Modelo Auto, agente Spec → Build a Feature → Requirements. Créditos: 0,15 → 9,5 (≈ 9,35) | nenhum na execução; 4 erros técnicos no conteúdo (egress padrão atribuído ao Terraform, `revoke_rules_on_delete` mal justificado, validation que aceitava `/0`, "`validate` avalia a validation") | 12 ajustes manuais (V02), listados em "Ajustes manuais" no `design.md` |

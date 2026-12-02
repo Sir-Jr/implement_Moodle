@@ -91,6 +91,125 @@ aceito o V01, pode fazer os commits da E1
 **O que foi feito:** V01 fechado como "aceito". Commits da E1: documento de arquitetura + diagrama e registro do
 processo; o commit do Dockerfile (`pgsql`) só depois de o build passar.
 
+### P09 — 02/12/2026
+
+```text
+acabei de instalar o painel do kiro, está como kiro Crew, é melhor configurar ele antes de iniciar com o prompt? ele está padrão, ele tem outros modelos [Image #1]. Onde fica a opção de ativar o modo spec?
+```
+
+(Image #1: tela inicial do Kiro Crew com o seletor de modelos aberto — auto 1,0x, Claude Sonnet 4.5 1,3x, Claude Haiku 4.5
+0,4x, Deepseek v3.2 0,25x, MiniMax M2.5 0,25x; botão "Escolher modo de…"; permissão "Normal"; pasta "workspace"; aviso
+"Sob carga: novos agentes aguard…".)
+
+**O que foi feito:** orientação de configuração (O16, D07). Não conheço a interface do Kiro Crew; o que não pude
+confirmar foi dito como hipótese.
+
+### P10 — 02/12/2026
+
+```text
+cometi um erro, instalei o painel errado, o professor especifica qual kiro é o adequado para a prova?
+```
+
+**O que foi feito:** busca nos materiais da disciplina. O professor indica o **Kiro IDE** de https://kiro.dev/
+(README da disciplina: "Kiro IDE"; Aula 02 e Aula 07: download em kiro.dev, docs do modo Spec em kiro.dev/docs/specs/).
+A sessão Spec é aberta por **New Session → tipo Spec** (`aula-02/laboratorio-parte2.md`, Passo 2.1).
+
+### P11 — 02/12/2026
+
+```text
+abri a pasta do projeto no kiro, o restante eu mantive no padrão, o modo spec é o quick spec ou spec?
+```
+
+**O que foi feito:** recomendação D07 — usar **Spec** (o enunciado pede "as três seções geradas pelo fluxo padrão
+do Kiro"). Não conheço o detalhe do "Quick Spec"; declarei isso.
+
+### P12 — 02/12/2026
+
+```text
+[Image #2]
+```
+
+(Image #2: Kiro IDE com a pasta `implement_Moodle` aberta; painel "New Session" com os agentes Spec, Plan, Bug Fix
+("Structured bug-fix workflow: investigate…") e Quick Spec; modelo Auto, "Default", "Supervised"; barra de status com
+"Restricted Mode", "Sandbox: Off" e "Kiro Free 0.15 / 50".)
+
+**O que foi feito:** orientação final antes do K01: confiar na pasta (sair do Restricted Mode), escolher o agente
+**Spec**, manter Supervised. Registrado que o orçamento do Kiro é de **50 créditos** (0,15 usados). Achado útil para a
+E9: o agente **Bug Fix** descreve um fluxo "investigate", que corresponde ao workflow `investigate` citado no enunciado.
+
+### P13 — 02/12/2026
+
+```text
+combinado, qual o prompt para inicar?
+```
+
+**O que foi feito:** reenviei o K01 (texto idêntico ao de `relatorio-kiro.md`). Saldo do Kiro antes do K01: 0,15 / 50.
+
+### P14 — 02/12/2026
+
+```text
+ele trouxe essa tabela de decisão [Image #3]
+```
+
+(Image #3: "Input required — Is this a new feature or a bugfix?" com as opções Build a Feature (Recommended), Fix a Bug e
+Quick Spec ("Auto-generate requirements and design without review").)
+
+**O que foi feito:** recomendei **Build a Feature** — o módulo ainda não existe (é funcionalidade nova) e é o fluxo
+com revisão por fase; Quick Spec pula a revisão, contra D07.
+
+### P15 — 02/12/2026
+
+```text
+[Image #4]
+```
+
+(Image #4: "What do you want to start with?" — Requirements (Recommended) ou Technical Design.)
+
+**O que foi feito:** recomendei **Requirements**: é a ordem do fluxo padrão (Requirements → Design → Tasks) e a ordem
+das seções que o enunciado pede.
+
+### P16 — 02/12/2026
+
+```text
+os requirements ficaram prontos, verifique o arquivo
+```
+
+**O que foi feito:** li `.kiro/specs/networking/`: além de `requirements.md`, o Kiro já havia gerado `design.md` e
+`tasks.md` (8 tarefas, nenhuma concluída) e `.config.kiro` (`workflowType: requirements-first`, `specType: feature`).
+Leitura própria + parecer V02 da revisora disparado em segundo plano.
+
+### P17 — 02/12/2026
+
+```text
+as informações: O kiro encerrou as tarefas sem executar, e o saldo de créditos está 9.5
+```
+
+**O que foi feito:** registrado o custo do K01. Interpretação (a confirmar): o contador do Kiro mostra uso/limite
+("0.15 / 50" antes), então "9.5" = 9,5 usados → a Spec custou ≈ **9,35 créditos** (≈ 19% do total). Replanejamento do
+orçamento do Kiro (D08).
+
+### P18 — 02/12/2026
+
+```text
+quando for necessário executar uma parte com outro modelo você me avisa com antecedência: [Image #5]
+```
+
+(Image #5: Kiro IDE após o K01 — resumo do agente, "Est. Credits Used: 9.33", "Elapsed time: 16m 13s", contador
+"Kiro Free 9.5 / 50"; painel "1 file changed" com "View changes" e "Revert changes (1)" sobre o `tasks.md`.)
+
+**O que foi feito:** regra D09 gravada na memória persistente. Confirmado o custo do K01 (9,33 créditos; O18). Alertei
+para **não** usar "Revert changes" nem salvar o `tasks.md` aberto no Kiro, que sobrescreveriam os ajustes manuais.
+Ajustes manuais da Spec aplicados a partir do V02 (12 itens, todos aplicados) e validation do SSH testada.
+
+### P19 — 02/12/2026
+
+```text
+aceito o V02, confirmo o orçamento, pode fazer os commits
+```
+
+**O que foi feito:** V02 fechado como "aceito"; D08 confirmado. Commits da E2 em duas camadas: a Spec **original** do
+Kiro e, em seguida, os ajustes manuais — o diff do Git mostra exatamente o que foi mudado à mão.
+
 ## Erros e ocorrências
 
 | # | Data | Etapa | Tipo | O que aconteceu | Causa | Correção / situação |
@@ -110,6 +229,9 @@ processo; o commit do Dockerfile (`pgsql`) só depois de o build passar.
 | O13 | 02/12 | E1 | achado técnico | a imagem `docker/Dockerfile` não lê `MOODLE_DATABASE_*` (não há entrypoint que gere o `config.php`); o banco é configurado no instalador web | template do professor | arquitetura prevê instalação CLI não interativa no `user_data.sh` (validar no apply, E7); a revisora (V01, item 3) achou que falta também a extensão PHP `pgsql` → O15 |
 | O14 | 02/12 | E1 | pendência | link da AWS Pricing Calculator ainda não existe; os valores da tabela de custo são preços públicos On-Demand que eu conheço, **não conferidos na calculadora** | a calculadora exige navegador | **resolvido por decisão** (D06): custo baseado no orçamento de US$ 50 do Learner Lab, que o enunciado aceita; link da calculadora opcional |
 | O15 | 02/12 | E1 | achado da revisora | o driver PostgreSQL do Moodle (`pgsql_native`) exige a extensão PHP `pgsql`; o `docker/Dockerfile` do template só instalava `pdo_pgsql` — o Moodle não conectaria ao banco nem localmente nem na AWS | template do professor | `pgsql` adicionada ao Dockerfile; **build ok** em 02/12 (`php -m` lista `pgsql` e `pdo_pgsql`); conexão real com o banco a validar na etapa do Docker local |
+| O16 | 02/12 | E2 | ambiente / incerteza | o Kiro instalado é o "Kiro Crew", interface que eu não conheço; a disciplina ensinou o fluxo Spec do Kiro (requirements → design → tasks em `.kiro/specs/`). A sessão aberta aponta para uma pasta "workspace", não para o fork | produto/versão diferente do material da aula | **resolvido** 02/12: era o produto errado (P10); o indicado pelo professor é o Kiro IDE (kiro.dev). Nenhum prompt foi enviado ao Kiro Crew, nenhum crédito gasto |
+| O17 | 02/12 | E2 | integridade | a busca por "kiro" nos materiais (P10) retornou, sem eu pedir, trechos de `entrega.md` de dois colegas (pastas `entregas/aula-11` e `entregas/aula-12`), que citam a falta da extensão `pgsql` e soluções deles | o `grep` incluiu a pasta `entregas/` | não abri os arquivos nem usei o conteúdo; a correção do `pgsql` já estava feita e commitada antes (`f0f5fc6`, achado da revisora no V01). Daqui em diante, as buscas no repositório da disciplina excluem `entregas/` |
+| O18 | 02/12 | E2 | custo | o K01 (Spec com modelo Auto) consumiu ≈ 9,35 créditos, bem acima do que eu esperava ("poucos créditos") | o fluxo Spec gera 3 documentos longos (design com ~27 KB, incluindo seções que não pedimos, como testes Conftest/OPA) | replanejar: modelo mais barato nas execuções, prompts que pedem saída curta, juntar execuções num único script (D08) |
 
 ## Decisões
 
@@ -121,9 +243,13 @@ processo; o commit do Dockerfile (`pgsql`) só depois de o build passar.
 | D04 | 02/12 | Plano aprovado, incluindo as recomendações R1–R15 da seção 5 (R4 e R11 testados na E4; R8 opcional na E8; R15 não adotada) | Sirlande (P04) | — |
 | D05 | 02/12 | **Nenhum PR antes de 09/12/2026**, e a partir dessa data só com permissão explícita; pedido anterior será recusado | Sirlande (P05) | proteger a entrega única da prova |
 | D06 | 02/12 | Custo estimado com base no orçamento de US$ 50 do Learner Lab; o link da Pricing Calculator deixa de ser obrigatório (o enunciado aceita os valores do Lab) | Sirlande (P06) | o ambiente real da prova é o Lab, com teto de gasto |
+| D07 | 02/12 | Spec do K01 no modo **Spec** (fluxo padrão), não "Quick Spec" | recomendação do Claude; Sirlande executa | o enunciado exige o fluxo padrão com Requirements, Design e Tasks |
+| D08 | 02/12 | Orçamento do Kiro após o K01 (≈ 40,5 créditos): 1 tarefa da Spec com Haiku 4.5; execução oficial única (Docker + pytest + plan) com Haiku 4.5; Workflow com Auto; ≈ 25 de reserva | Sirlande (P19) | a Spec custou 9,33, muito acima do previsto |
+| D09 | 02/12 | Avisar com antecedência sempre que um prompt do Kiro exigir outro modelo | Sirlande (P18) | controle do gasto de créditos |
 
 ## Pareceres da revisora
 
 | Parecer | Etapa | Veredito | Decisão de Sirlande |
 |---|:-:|---|---|
 | V01 | E1 | APROVADO COM AJUSTES (0 bloqueia, 8 ajuste, 6 sugestão); 13 itens aplicados, 1 em parte | aceito (P08) |
+| V02 | E2 | APROVADO COM AJUSTES (0 bloqueia, 9 ajuste, 3 sugestão); 12 aplicados como ajuste manual na Spec | aceito (P19) |
