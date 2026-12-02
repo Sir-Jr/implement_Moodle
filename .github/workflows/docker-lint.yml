@@ -7,6 +7,8 @@ on:
   pull_request:
     paths:
       - 'docker/**'
+  # Execução manual (acrescentado): permite validar o Dockerfile em qualquer branch
+  workflow_dispatch:
 
 jobs:
   docker-lint:

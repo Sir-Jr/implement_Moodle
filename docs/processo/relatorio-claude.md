@@ -525,6 +525,23 @@ workflow disparou** (O30). Pedi para conferir a aba Actions.
 `terraform validate` "Success!" e **`Plan: 18 to add, 0 to change, 0 to destroy`** no GitHub Actions; senhas como `***`
 no log; nenhuma chave AWS no log. Notas de OIDC acrescentadas ao workflow e ao `architecture-design.md` v1.5 (D11).
 
+**Continuação da P44:** commit `docs: documenta oidc…` enviado; o push **disparou** o `Terraform Plan` (run
+`46962796938`, success) — o gatilho de push funciona. O mesmo push revelou que o `Terraform Validate` **do template**
+falha em 0 s com "workflow file issue": `hashFiles()` no `if` do job não é permitido pelo GitHub (confirmado pelo
+`actionlint`; único erro nos 4 workflows). Corrigido (O31). Acrescentado `workflow_dispatch` ao `terraform-validate.yml`
+e ao `docker-lint.yml` para gerar execuções verdes antes do merge, sem PR. `actionlint` nos 4 workflows: 0 problemas.
+
+### P45 — 02/12/2026
+
+```text
+[Image #19], ok para o commit
+```
+
+(Image #19: aba Actions — Terraform Plan #2 (push) ✅, Terraform Validate #1 (push) ❌, Terraform Plan #1 (manual) ✅.)
+
+**O que foi feito:** print salvo como `docs/img/evidencias/e8-actions-antes-da-correcao.png` (registra a falha do
+template, O31). Commit e push da correção dos workflows; disparo manual do validate e do docker-lint.
+
 ## Erros e ocorrências
 
 | # | Data | Etapa | Tipo | O que aconteceu | Causa | Correção / situação |
@@ -558,7 +575,8 @@ no log; nenhuma chave AWS no log. Notas de OIDC acrescentadas ao workflow e ao `
 | O27 | 02/12 | E6 | erro meu | ao aplicar o item 7 do V03, o `%{http_code}` do curl quebrou o `templatefile` (diretiva de template) e o plan falhou; o `validate` não acusou | sintaxe `%{` reservada no templatefile | escapado como `%%{http_code}`; renderização + shellcheck + plan ok. Lição: depois de mexer no `user_data.sh`, sempre renderizar e rodar o plan |
 | O28 | 02/12 | E7 | dado sensível | o print do resumo da EC2 (Image #13) trazia o número da conta AWS no "ARN da instância" | o console mostra o ARN completo | área do ARN coberta no PNG salvo (`e7-ec2-resumo.png`), conferida visualmente; o original fica só na pasta temporária da sessão |
 | O29 | 02/12 | E8 | permissão | o cadastro dos 3 secrets via `gh secret set` (opção A, autorizada por Sirlande) foi negado pelo classificador de permissões do Claude Code ("Destructive or Unwanted Actions") | envio de credenciais a serviço externo exige ação do próprio usuário | não houve contorno; comando entregue para Sirlande rodar no próprio terminal |
-| O30 | 02/12 | E8 | ferramenta / erro meu de diagnóstico | o push do commit `1898201` (que alterou `.github/workflows/terraform-plan.yml` em `feature/terraform-aws`) não disparou o workflow, embora o gatilho `push` com `branches: feature/**` e `paths` cubra o caso; eu atribuí isso ao bloqueio de workflows em forks, e a aba Actions não mostrou esse bloqueio | **causa não confirmada** | o disparo manual (`workflow_dispatch`) funcionou e gerou a evidência; o próximo push, que altera o workflow, serve de teste do gatilho |
+| O30 | 02/12 | E8 | ferramenta / erro meu de diagnóstico | o push do commit `1898201` (que alterou `.github/workflows/terraform-plan.yml` em `feature/terraform-aws`) não disparou o workflow, embora o gatilho `push` com `branches: feature/**` e `paths` cubra o caso; eu atribuí isso ao bloqueio de workflows em forks, e a aba Actions não mostrou esse bloqueio | **causa não confirmada**; hipótese: nenhum workflow tinha rodado ainda no fork (nem o `docker-lint` com o push do Dockerfile em `f0f5fc6`), e o primeiro disparo manual "ativou" o Actions | o push seguinte disparou o plan normalmente (run `46962796938`) |
+| O31 | 02/12 | E8 | defeito do template | `terraform-validate.yml` do template usa `hashFiles()` no `if` do job: o GitHub rejeita o arquivo e registra uma execução com falha a cada push (run `46962794001`) | `hashFiles` só é permitido nos steps | condição removida (o `terraform/` já existe), com comentário explicando; `workflow_dispatch` acrescentado ao validate e ao docker-lint |
 
 ## Decisões
 

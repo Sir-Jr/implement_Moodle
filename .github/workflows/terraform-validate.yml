@@ -15,14 +15,16 @@ on:
       - main
     paths:
       - "terraform/**"
+  # Execução manual (acrescentado): permite validar antes do merge na main
+  workflow_dispatch:
 
 jobs:
   terraform-validate:
     name: Validate Terraform
     runs-on: ubuntu-latest
-    # Só executa se o arquivo terraform/versions.tf existir, pois os alunos
-    # precisam criar o diretório terraform/ como parte do desafio.
-    if: ${{ hashFiles('terraform/versions.tf') != '' }}
+    # O template tinha aqui `if: ${{ hashFiles('terraform/versions.tf') != '' }}`, mas o GitHub
+    # não aceita hashFiles() no `if` do job (só nos steps): o arquivo era rejeitado como inválido
+    # e cada push gerava uma execução com falha. Como terraform/ já existe, a condição foi removida.
 
     steps:
       # Faz o checkout do repositório para que o runner tenha acesso ao código
