@@ -42,7 +42,7 @@ O módulo `networking` provisiona toda a camada de rede necessária para hospeda
 │          │ Subnet Pub A│  │  Subnet Pub B   │                                │
 │          │10.0.1.0/24  │  │  10.0.2.0/24   │   map_public_ip_on_launch=true  │
 │          │  AZ[0]      │  │    AZ[1]        │                                │
-│          │ [SG_App]    │  │   [SG_App]      │                                │
+│          │ EC2 (sg-app)│  │   (reserva)     │                                │
 │          └─────────────┘  └────────────────┘                                │
 │                                                                               │
 │          ┌──────────────────────────────────────┐                            │
@@ -55,7 +55,7 @@ O módulo `networking` provisiona toda a camada de rede necessária para hospeda
 │          │Subnet Priv A│  │  Subnet Priv B  │                                │
 │          │10.0.101.0/24│  │  10.0.102.0/24  │   map_public_ip_on_launch=false │
 │          │  AZ[0]      │  │    AZ[1]         │                                │
-│          │  [SG_DB]    │  │   [SG_DB]        │                                │
+│          │ RDS (sg-db) │  │   (sem RDS)      │                                │
 │          └─────────────┘  └────────────────┘                                │
 │                                                                               │
 │   ┌───── SG_App: moodle-challenge-sg-app ────────────────────────────────┐   │
@@ -66,7 +66,7 @@ O módulo `networking` provisiona toda a camada de rede necessária para hospeda
 │                                                                               │
 │   ┌───── SG_DB: moodle-challenge-sg-db ─────────────────────────────────┐   │
 │   │  Ingress: TCP 5432 ← security_group_id = SG_App.id                  │   │
-│   │  Egress:  (nenhuma regra — egress padrão AWS removido explicitamente)│   │
+│   │  Egress:  nenhuma — egress = [] (padrão da AWS removido)             │   │
 │   └──────────────────────────────────────────────────────────────────────┘   │
 │                                                                               │
 └───────────────────────────────────────────────────────────────────────────────┘
@@ -103,7 +103,9 @@ As subnets referenciam as AZs pelos índices:
 | `enable_dns_hostnames` | `true`                   |
 | `tags.Name`            | `moodle-challenge-vpc`   |
 
-Ambos os atributos DNS são necessários para que a AWS gere nomes DNS para instâncias EC2 e endpoints RDS, permitindo que o Moodle conecte ao banco pelo hostname em vez do IP.
+Ambos os atributos DNS são necessários para que a AWS gere nomes DNS para instâncias EC2 e endpoints RDS, permitindo que o Moodle conecte ao banco pelo hostname em vez do IP, e para que a EC2 receba DNS público, usado como URL do Moodle (o Route 53 não está disponível no Learner Lab).
+
+**Nomes:** todo `tags.Name` é formado como `"${var.project_name}-<sufixo>"`; com o valor padrão `moodle-challenge`, resultam exatamente nos nomes das tabelas deste documento.
 
 **Mapeia:** Req 1.1, 1.2, 1.3, 1.4
 
@@ -114,7 +116,7 @@ Ambos os atributos DNS são necessários para que a AWS gere nomes DNS para inst
 | Argumento                    | `public_a`                              | `public_b`                              |
 |------------------------------|-----------------------------------------|-----------------------------------------|
 | `vpc_id`                     | `aws_vpc.main.id`                       | `aws_vpc.main.id`                       |
-| `cidr_block`                 | `10.0.1.0/24`                           | `10.0.2.0/24`                           |
+| `cidr_block`                 | `cidrsubnet(var.vpc_cidr, 8, 1)` = `10.0.1.0/24` | `cidrsubnet(var.vpc_cidr, 8, 2)` = `10.0.2.0/24` |
 | `availability_zone`          | `names[0]`                              | `names[1]`                              |
 | `map_public_ip_on_launch`    | `true`                                  | `true`                                  |
 | `tags.Name`                  | `moodle-challenge-public-a`             | `moodle-challenge-public-b`             |
@@ -128,7 +130,7 @@ Ambos os atributos DNS são necessários para que a AWS gere nomes DNS para inst
 | Argumento                    | `private_a`                             | `private_b`                             |
 |------------------------------|-----------------------------------------|-----------------------------------------|
 | `vpc_id`                     | `aws_vpc.main.id`                       | `aws_vpc.main.id`                       |
-| `cidr_block`                 | `10.0.101.0/24`                         | `10.0.102.0/24`                         |
+| `cidr_block`                 | `cidrsubnet(var.vpc_cidr, 8, 101)` = `10.0.101.0/24` | `cidrsubnet(var.vpc_cidr, 8, 102)` = `10.0.102.0/24` |
 | `availability_zone`          | `names[0]`                              | `names[1]`                              |
 | `map_public_ip_on_launch`    | `false` (padrão)                        | `false` (padrão)                        |
 | `tags.Name`                  | `moodle-challenge-private-a`            | `moodle-challenge-private-b`            |
@@ -220,9 +222,7 @@ Associações (`aws_route_table_association`):
 
 ### 9. Lógica Condicional da Regra SSH
 
-**Decisão de design:** A regra SSH não deve existir quando `ssh_allowed_cidr` está vazio, pois a ausência de um bloco de firewall é mais segura do que uma regra negando tudo. Existem duas abordagens válidas em HCL:
-
-**Abordagem recomendada — `dynamic` block:**
+**Decisão de design:** A regra SSH não deve existir quando `ssh_allowed_cidr` está vazio, pois a ausência de um bloco de firewall é mais segura do que uma regra negando tudo. A abordagem adotada é um bloco `dynamic`:
 
 ```hcl
 dynamic "ingress" {
@@ -243,20 +243,24 @@ O `for_each` recebe uma lista de um elemento quando o CIDR está preenchido e um
 
 ```hcl
 variable "ssh_allowed_cidr" {
-  description = "CIDR autorizado na porta 22 do SG_App. Vazio = sem regra SSH."
+  description = "IP autorizado na porta 22 do SG_App, no formato /32. Vazio = sem regra SSH."
   type        = string
   default     = ""
   validation {
-    condition     = var.ssh_allowed_cidr == "" || (
+    condition = var.ssh_allowed_cidr == "" || (
       can(cidrnetmask(var.ssh_allowed_cidr)) &&
-      var.ssh_allowed_cidr != "0.0.0.0/0"
+      endswith(var.ssh_allowed_cidr, "/32")
     )
-    error_message = "ssh_allowed_cidr deve ser vazio ou um CIDR válido diferente de 0.0.0.0/0."
+    error_message = "ssh_allowed_cidr deve ser vazio ou um único IPv4 no formato /32 (ex.: 203.0.113.10/32)."
   }
 }
 ```
 
-A função `can(cidrnetmask(...))` verifica que a string é um CIDR sintaticamente válido. A condição adicional `!= "0.0.0.0/0"` impede exposição irrestrita da porta 22, mesmo que o CIDR seja tecnicamente válido.
+A função `can(cidrnetmask(...))` verifica que a string é um CIDR IPv4 sintaticamente válido, e `endswith(..., "/32")`
+exige um único endereço — o contrato da arquitetura diz "o seu IP /32". Isso recusa qualquer `/0` (`0.0.0.0/0`,
+`10.0.0.0/0`, `1.2.3.4/0`) e faixas largas como `0.0.0.0/1`, que a versão anterior desta validação aceitava.
+A `validation` de variável é avaliada no **`terraform plan`** (com o valor real vindo da raiz), não no
+`terraform validate`.
 
 **Comportamento esperado:**
 
@@ -264,8 +268,9 @@ A função `can(cidrnetmask(...))` verifica que a string é um CIDR sintaticamen
 |------------------------|-----------------------------------------------|
 | `""`                   | Nenhuma regra SSH criada                      |
 | `"203.0.113.10/32"`    | Regra TCP/22 criada para esse CIDR            |
-| `"0.0.0.0/0"`          | `terraform validate` falha com mensagem clara |
-| `"not-a-cidr"`         | `terraform validate` falha via `can()`        |
+| `"0.0.0.0/0"`          | `terraform plan` falha com mensagem clara     |
+| `"10.0.0.0/0"`         | `terraform plan` falha (não é `/32`)          |
+| `"not-a-cidr"`         | `terraform plan` falha via `can()`            |
 
 **Mapeia:** Req 8.1, 8.2, 8.3
 
@@ -277,7 +282,6 @@ A função `can(cidrnetmask(...))` verifica que a string é um CIDR sintaticamen
 |------------------------|--------------------------------|
 | `name`                 | `moodle-challenge-sg-db`       |
 | `vpc_id`               | `aws_vpc.main.id`              |
-| `revoke_rules_on_delete` | `true`                       |
 | `tags.Name`            | `moodle-challenge-sg-db`       |
 
 **Regra de ingress:**
@@ -290,14 +294,11 @@ A regra usa `security_groups = [aws_security_group.sg_app.id]` em vez de um bloc
 
 **Por que o SG_DB não tem regra de egress:**
 
-Por padrão, o Terraform cria um SG com uma regra de egress implícita `0.0.0.0/0` para todo o tráfego de saída quando o bloco `egress` é omitido. Para o RDS, todo tráfego de saída é desnecessário: o banco de dados não precisa iniciar conexões externas.
-
-Duas estratégias para remover esse egress padrão:
-
-1. **`revoke_rules_on_delete = true`** (definido no recurso): garante que as regras são revogadas ao destruir o SG, evitando erros de dependência.
-2. **Omissão deliberada do bloco `egress`** com um comentário explícito no código, combinada com documentação desta seção, para que a ausência seja claramente intencional e não acidental.
-
-A abordagem recomendada é declarar **explicitamente zero regras de egress** não adicionando nenhum bloco `egress` ao recurso `aws_security_group.sg_db`. O Terraform interpretará a ausência do bloco como "sem regras de egress gerenciadas pelo Terraform", e o `revoke_rules_on_delete = true` garante limpeza correta.
+A AWS cria uma regra de egress "ALLOW ALL" em todo security group novo numa VPC; o provider `aws` remove essa regra ao
+criar o SG. Para o RDS, tráfego de saída é desnecessário: o banco só responde a conexões. Para manter **zero egress
+também contra alterações feitas fora do Terraform** (drift), o recurso declara explicitamente `egress = []`: em modo
+attribute-as-blocks, a lista vazia faz o Terraform gerenciar o egress e remover qualquer regra que apareça. Apenas
+omitir o bloco `egress` deixaria o egress fora do controle do Terraform depois da criação.
 
 **Mapeia:** Req 9.1, 9.2, 9.3
 
@@ -379,7 +380,7 @@ Verificação de contenção e disjunção:
 
 ## Correctness Properties
 
-> **Nota sobre a abordagem:** Este módulo é Terraform — configuração IaC declarativa. Property-based testing (PBT) não se aplica aqui, pois não há funções com espaço de entrada variável para testar com geradores aleatórios. As propriedades abaixo são **invariantes lógicos** verificados por inspeção estática do código, `terraform validate`, `terraform plan` e policy checks (Conftest/OPA). Elas documentam o que o módulo deve garantir em qualquer execução correta.
+> **Nota sobre a abordagem:** Este módulo é Terraform — configuração IaC declarativa. Property-based testing (PBT) não se aplica aqui, pois não há funções com espaço de entrada variável para testar com geradores aleatórios. As propriedades abaixo são **invariantes lógicos** verificados por inspeção estática do código, `terraform validate`, `terraform plan` e revisão do plano (parecer da revisão). Elas documentam o que o módulo deve garantir em qualquer execução correta.
 
 ---
 
@@ -419,8 +420,8 @@ Para qualquer execução do módulo, o SG_DB não admite conexões na porta 5432
 
 Para qualquer valor de `ssh_allowed_cidr`:
 - Se `ssh_allowed_cidr == ""`, então nenhuma regra de ingress na porta 22 é criada no SG_App.
-- Se `ssh_allowed_cidr` é um CIDR válido e diferente de `"0.0.0.0/0"`, então exatamente uma regra de ingress na porta 22 é criada com esse CIDR como origem.
-- Se `ssh_allowed_cidr == "0.0.0.0/0"` ou é sintaticamente inválido, então `terraform validate` falha antes de qualquer recurso ser provisionado.
+- Se `ssh_allowed_cidr` é um IPv4 `/32` válido, então exatamente uma regra de ingress na porta 22 é criada com esse CIDR como origem.
+- Se `ssh_allowed_cidr` não é vazio nem um `/32` válido (inclui qualquer `/0`), então o `terraform plan` falha antes de qualquer chamada à API.
 
 **Validates: Requirements 8.1, 8.2, 8.3**
 
@@ -438,89 +439,55 @@ Para qualquer arquivo `.tf` pertencente ao módulo `networking`, não existe nen
 
 ### Valor inválido de `ssh_allowed_cidr`
 
-A validação da variável `ssh_allowed_cidr` ocorre em tempo de `terraform validate` / `terraform plan`, antes de qualquer chamada à API AWS. A mensagem de erro explícita guia o operador:
+A validação da variável `ssh_allowed_cidr` ocorre no `terraform plan`, antes de qualquer chamada à API AWS. A mensagem de erro explícita guia o operador:
 
 ```
 Error: Invalid value for variable
   on variables.tf line N, in variable "ssh_allowed_cidr":
   │   N: variable "ssh_allowed_cidr" {
   │
-  │ ssh_allowed_cidr deve ser vazio ou um CIDR válido diferente de 0.0.0.0/0.
+  │ ssh_allowed_cidr deve ser vazio ou um único IPv4 no formato /32 (ex.: 203.0.113.10/32).
 ```
-
-### Falha de dependência circular no SG_DB
-
-O SG_DB referencia `aws_security_group.sg_app.id`. Se o SG_App for destruído antes do SG_DB, a AWS rejeita a operação. O argumento `revoke_rules_on_delete = true` no SG_DB instrui o Terraform a revogar as regras antes de destruir o grupo, resolvendo dependências circulares automaticamente.
 
 ### Indisponibilidade de AZs
 
 Se a conta Learner Lab tiver menos de duas AZs ativas em `us-east-1`, o data source retornará uma lista com menos elementos e as referências a `names[1]` causarão erro de índice em tempo de plan. O operador deve verificar AZs disponíveis com `aws ec2 describe-availability-zones --region us-east-1` antes de aplicar.
 
-### Conflito de CIDR com VPCs existentes
+### CIDR da VPC e sobreposição
 
-O CIDR `10.0.0.0/16` pode conflitar com VPCs existentes na conta. Usar o parâmetro `vpc_cidr` como variável em vez de valor fixo no código permite substituição sem alterar o módulo.
+VPCs com CIDR sobreposto na mesma conta não conflitam entre si; a sobreposição só importa em peering ou VPN. Mesmo assim, o CIDR é variável (`vpc_cidr`) e as quatro subnets derivam dele com `cidrsubnet`, então trocar o bloco da VPC não exige mudar o módulo.
 
 ---
 
 ## Testing Strategy
 
-Este módulo é IaC declarativo — não há lógica de transformação em código imperativo. A estratégia de testes usa as ferramentas adequadas para o domínio:
+Este módulo é IaC declarativo. A verificação usa só o que o projeto de fato executa:
 
-### Verificação estática (`terraform validate`)
+| Verificação | Quando | O que confere | Requisitos |
+|---|---|---|---|
+| `terraform fmt -check -recursive terraform/` e `terraform validate` | antes de cada commit e no CI (`terraform-validate.yml`) | sintaxe HCL, referências, tipos | 1–11 (estrutura) |
+| `terraform plan` na raiz, com `ssh_allowed_cidr` preenchido (um `/32`) | `scripts/validar.sh terraform` e workflow `terraform-plan.yml` no PR | VPC, 4 subnets com os CIDRs esperados, IGW, 2 route tables, 4 associações, `sg-app` com 80 e 22, `sg-db` com 5432 do `sg-app` e sem egress, nenhum `aws_iam_*` | 1–11 |
+| `terraform plan -var="ssh_allowed_cidr=0.0.0.0/0"` na raiz | uma vez, como evidência | o plan falha na `validation`, antes de chamar a API | 8.3 |
+| revisão do plan | parecer da revisão antes de qualquer `apply` | regras de SG e ausência de rota de saída na RT privada | 6, 7, 8, 9 |
+| `terraform apply` + health-check (opcional) | sessão do Learner Lab, seguida de `destroy` | Moodle responde no DNS público; o RDS não é alcançável de fora | ponta a ponta |
 
-Executado em CI a cada pull request. Verifica:
-- Sintaxe HCL válida.
-- Referências de recursos existentes.
-- Validação de variáveis (incluindo `ssh_allowed_cidr`).
+Fora do escopo (evolução): testes de política sobre `terraform show -json` com Conftest/OPA e testes com `terraform test`.
 
-Cobertura dos requisitos: Req 1–11 (presença e corretude estrutural básica).
+## Ajustes manuais após a geração pelo Kiro
 
-### Revisão de plano (`terraform plan`)
+Esta Spec foi gerada pelo Kiro IDE (agente Spec, fluxo requirements-first) e revisada antes da implementação. Ajustes
+feitos manualmente em 02/12/2026, com o motivo:
 
-Executado em CI com variáveis de teste. O plano é revisado para verificar:
-- Presença dos recursos esperados (VPC, 4 subnets, IGW, 2 route tables, 4 associações, SG_App, SG_DB).
-- Ausência de recursos `aws_iam_*`.
-- Corretude dos CIDRs e atributos DNS.
+| # | Onde | O que o Kiro gerou | Ajuste | Motivo |
+|:-:|---|---|---|---|
+| 1 | §10, Req 9.3, tarefa 7 | "o Terraform cria o egress padrão"; omitir o bloco `egress`; `revoke_rules_on_delete` como estratégia | `egress = []` explícito; texto corrigido | quem cria o egress padrão é a AWS, o Terraform o remove; omitir o bloco deixa o egress sem gestão contra drift; `revoke_rules_on_delete` só age na exclusão |
+| 2 | §9, Req 8.3, tarefa 1 | validation recusava só a string `"0.0.0.0/0"` | exige IPv4 `/32` | `10.0.0.0/0` e `1.2.3.4/0` passavam (testado no Terraform 1.16); o contrato pede "o seu IP /32" |
+| 3 | §9, Error Handling, Testing | "`terraform validate` falha" com CIDR inválido | "`terraform plan` falha" | testado: o `validate` não avalia `validation` de variável |
+| 4 | §3–4, tarefa 3 | CIDRs literais nas subnets | `cidrsubnet(var.vpc_cidr, 8, n)` | a VPC usa variável; com CIDR literal, trocar a VPC deixaria as subnets fora dela |
+| 5 | Req 1, §2 | DNS justificado só pelo RDS | inclui o DNS público da EC2 como URL do Moodle | alinhamento com o contrato (Route 53 indisponível no Lab) |
+| 6 | Error Handling | "dependência circular" resolvida por `revoke_rules_on_delete` | seção removida | não há ciclo: `sg_db` depende de `sg_app` e é destruído primeiro |
+| 7 | Testing Strategy | Conftest/OPA e planos em CI que o projeto não terá | reescrita com o que é executado | não prometer verificação que não existe |
+| 8 | tarefas 1, 6, 8 | rastreabilidade e comandos imprecisos | cobertura corrigida; `init -backend=false`; módulo instanciado na raiz | o plan só mostra o módulo se a raiz o instanciar |
+| 9 | diagrama, nomes | SGs desenhados dentro das subnets; nomes literais | EC2/RDS nas subnets certas; nomes com `var.project_name` | SG é recurso da VPC; a 1b é reserva; `project_name` existia sem uso |
 
-Cobertura dos requisitos: Req 1–9, Req 10, Req 11.
-
-### Testes de conformidade de política (Conftest/OPA)
-
-Policy checks aplicados ao output do `terraform plan` em formato JSON (`terraform show -json`). Verificam:
-
-| Política                                              | Requisito    |
-|-------------------------------------------------------|--------------|
-| Todos os CIDRs de subnet ⊂ `10.0.0.0/16`              | Req 2.5, 3.5 |
-| CIDRs de subnets são disjuntos entre si               | Req 2.5, 3.5 |
-| `aws_route_table.private` sem rota `0.0.0.0/0`        | Req 6.3, 6.4 |
-| SG_DB sem `cidr_blocks` em ingress na porta 5432      | Req 9.2      |
-| SG_DB sem regras de egress                            | Req 9.3      |
-| Ausência de `aws_iam_*` no plano                      | Req 10.1     |
-
-### Testes de comportamento condicional (dois exemplos)
-
-Dois planos separados, executados em CI:
-
-| Cenário                              | `ssh_allowed_cidr`      | Verificação                                 |
-|--------------------------------------|-------------------------|---------------------------------------------|
-| SSH habilitado para IP corporativo   | `"203.0.113.10/32"`     | Plano contém regra TCP/22 com esse CIDR     |
-| SSH desabilitado (padrão)            | `""`                    | Plano não contém nenhuma regra TCP/22       |
-
-### Teste de validação de entrada inválida
-
-```bash
-# Deve falhar com mensagem de erro sobre ssh_allowed_cidr
-terraform validate -var="ssh_allowed_cidr=0.0.0.0/0"
-```
-
-Verifica o Req 8.3.
-
-### Teste de integração (ambiente Learner Lab)
-
-Um `terraform apply` em ambiente de sandbox valida o comportamento real:
-- Recursos criados com as tags e CIDRs corretos.
-- Conectividade HTTP da EC2 pública confirmada.
-- Acesso ao RDS somente a partir da EC2 (SG_App).
-- Sem acesso externo ao RDS.
-
-Cobertura: validação end-to-end de todos os requisitos.
+Detalhes e pareceres: `docs/processo/relatorio-kiro.md` e `docs/processo/pareceres/V02.md`.

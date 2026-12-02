@@ -8,9 +8,9 @@ Implementar os recursos de rede do Moodle na AWS dentro de `terraform/modules/ne
 
 - [ ] 1. Atualizar `variables.tf` — adicionar `default` e `validation` em `ssh_allowed_cidr`
   - Adicionar `default = ""` à variável `ssh_allowed_cidr` para torná-la opcional.
-  - Adicionar bloco `validation` que rejeita `"0.0.0.0/0"` e qualquer string que não seja um CIDR sintaticamente válido (usar `can(cidrnetmask(...))`).
+  - Adicionar bloco `validation` que aceita só vazio ou um IPv4 `/32` válido (`can(cidrnetmask(...)) && endswith(..., "/32")`), recusando qualquer `/0`.
   - Manter as variáveis `project_name` e `vpc_cidr` sem alteração.
-  - _Cobre: Req 8.2, 8.3_
+  - _Cobre: Req 8.3_
 
 - [ ] 2. Implementar VPC e data source de AZs em `main.tf`
   - Declarar `data "aws_availability_zones" "available"` com `state = "available"` para obter as AZs dinâmicas.
@@ -18,10 +18,10 @@ Implementar os recursos de rede do Moodle na AWS dentro de `terraform/modules/ne
   - _Cobre: Req 1.1, 1.2, 1.3, 1.4, 2.3, 3.3_
 
 - [ ] 3. Implementar subnets públicas e privadas em `main.tf`
-  - Criar `aws_subnet.public_a` (CIDR `10.0.1.0/24`, AZ `names[0]`, `map_public_ip_on_launch = true`, tag `moodle-challenge-public-a`).
-  - Criar `aws_subnet.public_b` (CIDR `10.0.2.0/24`, AZ `names[1]`, `map_public_ip_on_launch = true`, tag `moodle-challenge-public-b`).
-  - Criar `aws_subnet.private_a` (CIDR `10.0.101.0/24`, AZ `names[0]`, `map_public_ip_on_launch` omitido/`false`, tag `moodle-challenge-private-a`).
-  - Criar `aws_subnet.private_b` (CIDR `10.0.102.0/24`, AZ `names[1]`, `map_public_ip_on_launch` omitido/`false`, tag `moodle-challenge-private-b`).
+  - Criar `aws_subnet.public_a` (CIDR `cidrsubnet(var.vpc_cidr, 8, 1)` = `10.0.1.0/24`, AZ `names[0]`, `map_public_ip_on_launch = true`, tag `moodle-challenge-public-a`).
+  - Criar `aws_subnet.public_b` (CIDR `cidrsubnet(var.vpc_cidr, 8, 2)` = `10.0.2.0/24`, AZ `names[1]`, `map_public_ip_on_launch = true`, tag `moodle-challenge-public-b`).
+  - Criar `aws_subnet.private_a` (CIDR `cidrsubnet(var.vpc_cidr, 8, 101)` = `10.0.101.0/24`, AZ `names[0]`, `map_public_ip_on_launch` omitido/`false`, tag `moodle-challenge-private-a`).
+  - Criar `aws_subnet.private_b` (CIDR `cidrsubnet(var.vpc_cidr, 8, 102)` = `10.0.102.0/24`, AZ `names[1]`, `map_public_ip_on_launch` omitido/`false`, tag `moodle-challenge-private-b`).
   - _Cobre: Req 2.1, 2.2, 2.3, 2.4, 2.5, 3.1, 3.2, 3.3, 3.4, 3.5_
 
 - [ ] 4. Implementar Internet Gateway, route tables e associações em `main.tf`
@@ -42,27 +42,28 @@ Implementar os recursos de rede do Moodle na AWS dentro de `terraform/modules/ne
   - Adicionar bloco `dynamic "ingress"` ao recurso `aws_security_group.sg_app` já criado na tarefa anterior.
   - O `for_each` deve avaliar: `var.ssh_allowed_cidr != "" ? [var.ssh_allowed_cidr] : []`.
   - O bloco `content` deve configurar `from_port = 22`, `to_port = 22`, `protocol = "tcp"`, `cidr_blocks = [ingress.value]` e `description = "SSH administrativo"`.
-  - Verificar que quando `ssh_allowed_cidr = ""` nenhuma regra SSH aparece no plano.
-  - _Cobre: Req 8.1, 8.2, 8.3_
+  - Conferir no plan da raiz (E6) que, com `ssh_allowed_cidr = ""`, nenhuma regra SSH aparece.
+  - _Cobre: Req 8.1, 8.2_
 
 - [ ] 7. Implementar Security Group do banco de dados (`sg-db`) em `main.tf`
-  - Criar `aws_security_group.sg_db` com `name = "moodle-challenge-sg-db"`, `vpc_id = aws_vpc.main.id`, `revoke_rules_on_delete = true` e tag `Name`.
+  - Criar `aws_security_group.sg_db` com `name = "moodle-challenge-sg-db"`, `vpc_id = aws_vpc.main.id` e tag `Name`.
   - Adicionar bloco `ingress` para TCP/5432 com `security_groups = [aws_security_group.sg_app.id]` (sem `cidr_blocks`).
-  - **Não adicionar nenhum bloco `egress`** — a ausência é intencional e deve ser comentada no código.
+  - Declarar `egress = []` (attribute-as-blocks), com comentário explicando que garante zero egress também contra drift.
   - _Cobre: Req 9.1, 9.2, 9.3, 10.1_
 
 - [ ] 8. Implementar outputs em `outputs.tf`, validar e formatar
   - Preencher `outputs.tf` com os cinco outputs: `vpc_id`, `public_subnet_ids` (lista com dois elementos), `private_subnet_ids` (lista com dois elementos), `ec2_security_group_id` e `rds_security_group_id`.
   - Adicionar `description` descritiva em cada output.
-  - Executar `terraform validate` dentro de `terraform/modules/networking/` e corrigir quaisquer erros reportados.
-  - Executar `terraform fmt -recursive terraform/modules/networking/` para normalizar a formatação dos três arquivos.
+  - Descomentar o bloco `module "networking"` em `terraform/main.tf`, para o módulo aparecer no plan da raiz.
+  - Em `terraform/modules/networking/`: `terraform init -backend=false && terraform validate`; na raiz do repositório: `terraform fmt -check -recursive terraform/`.
   - _Cobre: Req 11.1, 11.2, 11.3, 11.4, 11.5, 11.6_
 
 ## Notes
 
 - Todas as alterações ficam exclusivamente dentro de `terraform/modules/networking/` (`variables.tf`, `main.tf`, `outputs.tf`).
 - A ordem das tarefas é obrigatória: cada recurso referencia recursos criados em tarefas anteriores.
-- A tarefa 7 não usa nenhum recurso `aws_iam_*`, atendendo à restrição do Learner Lab (Req 10.1).
+- Nenhuma tarefa usa recurso `aws_iam_*`, atendendo à restrição do Learner Lab (Req 10.1).
+- Tarefas ajustadas manualmente após o parecer V02 (ver "Ajustes manuais" no `design.md`).
 - A tarefa 8 inclui a validação formal (`terraform validate`) e formatação canônica (`terraform fmt`) como etapa explícita antes de considerar o módulo pronto.
 
 ## Task Dependency Graph

@@ -23,7 +23,7 @@ Este documento especifica os requisitos funcionais e de restrição para o módu
 
 ### Requirement 1: VPC Principal
 
-**User Story:** Como engenheiro de infraestrutura, quero provisionar uma VPC com suporte a DNS habilitado, para que os recursos internos se resolvam por hostname e o Moodle consiga estabelecer conexões com o RDS pelo nome DNS gerado pela AWS.
+**User Story:** Como engenheiro de infraestrutura, quero provisionar uma VPC com suporte a DNS habilitado, para que os recursos internos se resolvam por hostname, o Moodle consiga estabelecer conexões com o RDS pelo nome DNS gerado pela AWS e a EC2 receba DNS público, usado como URL do Moodle (o Route 53 não está disponível no Learner Lab).
 
 #### Acceptance Criteria
 
@@ -104,7 +104,7 @@ Este documento especifica os requisitos funcionais e de restrição para o módu
 
 1. WHEN `ssh_allowed_cidr` for uma string não vazia, THE Networking_Module SHALL adicionar uma regra de ingress ao SG_App permitindo TCP na porta 22 originado do CIDR definido em `ssh_allowed_cidr`.
 2. IF `ssh_allowed_cidr` for uma string vazia (`""`), THEN THE Networking_Module SHALL não criar nenhuma regra de ingress na porta 22 no SG_App.
-3. IF `ssh_allowed_cidr` for igual a `"0.0.0.0/0"`, THEN THE Networking_Module SHALL rejeitar o valor com uma mensagem de erro de validação indicando que CIDRs irrestritos não são permitidos para SSH.
+3. IF `ssh_allowed_cidr` não for vazio nem um bloco IPv4 `/32` válido, THEN THE Networking_Module SHALL rejeitar o valor no `terraform plan`, com uma mensagem de erro de validação, antes de qualquer chamada à API da AWS.
 
 ### Requirement 9: Security Group do Banco de Dados (SG_DB)
 
@@ -114,7 +114,7 @@ Este documento especifica os requisitos funcionais e de restrição para o módu
 
 1. THE Networking_Module SHALL criar um recurso `aws_security_group` com nome `moodle-challenge-sg-db` (referenciado como SG_DB).
 2. THE Networking_Module SHALL adicionar uma regra de ingress ao SG_DB permitindo TCP na porta 5432 cuja origem é o identificador do SG_App (referência de security group, não bloco CIDR).
-3. THE Networking_Module SHALL garantir que o SG_DB não possui nenhuma regra de egress (o comportamento padrão "allow all egress" do Terraform deve ser explicitamente removido).
+3. THE Networking_Module SHALL garantir que o SG_DB não possui nenhuma regra de egress, declarando `egress = []`: a regra de egress padrão que a AWS cria em todo security group novo é removida pelo Terraform, e a declaração explícita mantém zero regras também contra alterações feitas fora do Terraform.
 
 ### Requirement 10: Restrição do Learner Lab — Sem Recursos IAM
 
