@@ -4,16 +4,16 @@
 > (repositório da disciplina). Onde o template (`CHALLENGE.md`, `docs/evaluation-rubric.md`) divergir
 > do enunciado da prova, **vale o enunciado da prova** (ver seção 6).
 >
-> Criado em 02/12/2026. Estado: **aprovado pela usuária em 02/12/2026** (D04). Spec do Kiro: módulo `networking` (D02).
+> Criado em 02/12/2026. Estado: **aprovado por Sirlande em 02/12/2026** (D04). Spec do Kiro: módulo `networking` (D02).
 
 ## 1. Papéis
 
 | Papel | Quem | Faz | Não faz |
 |---|---|---|---|
-| Arquiteto e autor | Claude (sessão principal) | escreve código, `architecture-design.md`, scripts de validação, prompts do Kiro; roda testes de desenvolvimento; avalia e aprova cada etapa | não commita sem OK da usuária; não roda `terraform apply` sem parecer da revisora |
+| Arquiteto e autor | Claude (sessão principal) | escreve código, `architecture-design.md`, scripts de validação, prompts do Kiro; roda testes de desenvolvimento; avalia e aprova cada etapa | não commita sem OK de Sirlande; não roda `terraform apply` sem parecer da revisora |
 | Revisor | Agente revisor (Claude, em segundo plano, só leitura) | emite parecer `Vnn.md` via `pareceres.sh` em cada etapa | não edita o repositório, não commita, não roda terraform/docker |
 | Executor oficial | Kiro | gera a Spec, executa o Kiro Workflow, roda as execuções oficiais (Docker, pytest, plan) que viram evidência | não escreve código fora de `.kiro/specs/`; não reformula a arquitetura |
-| Decisora | Usuária | aprova cada etapa, faz as ações que só ela pode fazer (Learner Lab, secrets, screenshots, Pricing Calculator) | — |
+| Decisão | Sirlande | aprova cada etapa, faz as ações que só Sirlande pode fazer (Learner Lab, secrets, screenshots, Pricing Calculator) | — |
 
 O princípio de economia é: **o Claude pensa e escreve, o Kiro executa e evidencia**. Toda tarefa que o
 Claude consegue fazer sem perder evidência obrigatória fica com o Claude.
@@ -27,7 +27,7 @@ Claude consegue fazer sem perder evidência obrigatória fica com o Claude.
 | Transparência | — | relatar o que o Kiro gerou, o que foi ajustado e por quê | — | o Claude registra os ajustes; o Kiro não precisa escrever relatório |
 
 **Ponto de atenção:** os nomes `feature-pipeline` e `investigate` vêm do enunciado. Antes da etapa do
-Workflow, a usuária confere na interface do Kiro quais workflows existem na versão instalada (sem gastar
+Workflow, Sirlande confere na interface do Kiro quais workflows existem na versão instalada (sem gastar
 crédito: só abrir o menu). Se os nomes forem outros, registramos a diferença no relatório.
 
 ### Regras para os prompts do Kiro (economia de crédito)
@@ -44,7 +44,7 @@ crédito: só abrir o menu). Se os nomes forem outros, registramos a diferença 
 
 ## 3. Divisão de trabalho por entregável
 
-| # | Entregável (peso) | Claude | Kiro | Usuária |
+| # | Entregável (peso) | Claude | Kiro | Sirlande |
 |:-:|---|---|---|---|
 | 1 | Docker local (15%) | confere `.env`/`.gitignore`, testa a subida em desenvolvimento | execução oficial `scripts/validar.sh docker` | screenshot de localhost:8080 + `docker compose ps` |
 | 2 | Terraform (30%) | escreve `networking`, `database`, `compute`, `user_data.sh`; `fmt`/`validate` | execução oficial `scripts/validar.sh terraform` (fmt, validate, plan) | credenciais do Learner Lab; screenshots |
@@ -57,19 +57,19 @@ crédito: só abrir o menu). Se os nomes forem outros, registramos a diferença 
 
 | Etapa | Entrega | Executor | Critério de pronto | Parecer |
 |:-:|---|---|---|:-:|
-| E0 | Preparação: hook `checar.sh`, dependências do pytest, `graphviz`, relatórios, decisões da seção 6 | Claude + usuária | `checar.sh` sem ✖; `pytest` roda | — |
+| E0 | Preparação: hook `checar.sh`, dependências do pytest, `graphviz`, relatórios, decisões da seção 6 | Claude + Sirlande | `checar.sh` sem ✖; `pytest` roda | — |
 | E1 | `docs/architecture-design.md` v1 (contrato do projeto) + diagrama | Claude | nenhum `<!-- TODO` restante; seções do template intactas | **V01** |
 | E2 | Kiro Spec do módulo escolhido, a partir da arquitetura aprovada | Kiro | 3 arquivos em `.kiro/specs/<modulo>/`, coerentes com a arquitetura | **V02** |
 | E3 | Módulo `networking` | Claude | `fmt`, `validate`, `pytest` ok | — |
 | E4 | Módulo `database` | Claude | idem | — |
 | E5 | Módulo `compute` + `user_data.sh` + raiz | Claude | idem + `bash -n user_data.sh` | — |
 | E6 | `terraform plan` local (Learner Lab) | Kiro (oficial) | plan sem erros; revisão do plan antes de qualquer apply | **V03** |
-| E7 | (opcional) `apply` → health-check → `destroy` | usuária/Kiro | Moodle responde no DNS público; recursos destruídos | — |
-| E8 | `terraform-plan.yml` + PR no fork | Claude + usuária | job verde no PR com o comentário do plan | — |
+| E7 | (opcional) `apply` → health-check → `destroy` | Sirlande/Kiro | Moodle responde no DNS público; recursos destruídos | — |
+| E8 | `terraform-plan.yml` + PR no fork | Claude + Sirlande | job verde no PR com o comentário do plan | — |
 | E9 | Kiro Workflow sobre um módulo pronto | Kiro | screenshot + descrição de 2–5 linhas | — |
 | E10 | Docker local oficial + README + pytest oficial | Kiro + Claude | screenshots; README com as 4 seções pedidas | — |
 | E11 | Revisão final (checklist do enunciado item a item) | revisora | todos os itens com evidência | **V04** |
-| E12 | `entrega.md` + PR na disciplina (`prova2/6325269`) | Claude + usuária | PR `[Prova P2] RA: 6325269 - Sirlande Martins` com só o `entrega.md` | — |
+| E12 | `entrega.md` + PR na disciplina (`prova2/6325269`) | Claude + Sirlande | PR `[Prova P2] RA: 6325269 - Sirlande Martins` com só o `entrega.md` | — |
 
 A ordem coloca a arquitetura antes do código de propósito: o `architecture-design.md` é o contrato que
 o Claude implementa, que o Kiro usa como fonte da Spec e que a revisora usa para conferir o resto.
@@ -91,7 +91,7 @@ o Claude implementa, que o Kiro usa como fonte da Spec e que a revisora usa para
 | Governança | `backup_retention_period` ≥ 1 e janela de manutenção no RDS | o Lab pode limitar | avaliar na E4 |
 | Eng. de software | `variables.tf` com `validation` (CIDR, tipo de instância permitido) | nenhum | **adotar** |
 | Eng. de software | ADRs curtos dentro da seção "Decisões de Design" | só texto | **adotar** |
-| Integridade | relatórios de prompts e erros (Claude e Kiro), pareceres numerados, commits sem reescrita de histórico | nenhum | **adotar** (pedido da usuária) |
+| Integridade | relatórios de prompts e erros (Claude e Kiro), pareceres numerados, commits sem reescrita de histórico | nenhum | **adotar** (pedido de Sirlande) |
 | Estado | backend S3 + DynamoDB | o SCP do Lab bloqueia `GetBucketObjectLockConfiguration` (visto na Aula 05) e o enunciado não pede | **não adotar**; citar como evolução |
 
 ## 6. Divergências entre a prova e o template (decisão: vale a prova)
@@ -109,9 +109,9 @@ o Claude implementa, que o Kiro usa como fonte da Spec e que a revisora usa para
 
 | Arquivo | Conteúdo | Quem atualiza |
 |---|---|---|
-| `docs/processo/relatorio-claude.md` | prompts literais da usuária nesta sessão, erros, decisões | Claude, a cada etapa |
-| `docs/processo/relatorio-kiro.md` | prompts do Kiro (escritos antes, colados literalmente), erros e ajustes | Claude escreve; usuária confirma o que o Kiro respondeu |
-| `../pareceres-implement_Moodle/Vnn.md` | pareceres da revisora | revisora → Claude → usuária; copiados para `docs/processo/pareceres/` no fim |
+| `docs/processo/relatorio-claude.md` | prompts literais de Sirlande nesta sessão, erros, decisões | Claude, a cada etapa |
+| `docs/processo/relatorio-kiro.md` | prompts do Kiro (escritos antes, colados literalmente), erros e ajustes | Claude escreve; Sirlande confirma o que o Kiro respondeu |
+| `../pareceres-implement_Moodle/Vnn.md` | pareceres da revisora | revisora → Claude → Sirlande; copiados para `docs/processo/pareceres/` no fim |
 
 Regra: todo erro entra no relatório **na hora**, inclusive os meus, com causa e correção. Nenhum dado
 sensível (chaves, conta AWS, senhas, IP pessoal) entra em nenhum desses arquivos.

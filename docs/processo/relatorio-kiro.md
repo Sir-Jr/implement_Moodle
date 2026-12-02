@@ -1,6 +1,6 @@
 # Relatório da sessão Kiro — Prova P2 (parte prática)
 
-> Prompts usados no Kiro, **escritos antes** pelo Claude e colados literalmente pela usuária.
+> Prompts usados no Kiro, **escritos antes** pelo Claude e colados literalmente por Sirlande.
 > Depois de cada execução, registrar: o que o Kiro respondeu (resumo fiel), erros e o que foi
 > ajustado manualmente e por quê (exigência do Entregável 5). Dados sensíveis nunca entram aqui.
 
