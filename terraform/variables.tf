@@ -27,8 +27,9 @@ variable "ec2_instance_type" {
 }
 
 variable "ec2_public_key" {
-  description = "Chave pública SSH usada no aws_key_pair"
+  description = "Chave pública SSH usada no aws_key_pair. Vazio = sem par de chaves (acesso pelo Session Manager)"
   type        = string
+  default     = ""
 }
 
 variable "ssh_allowed_cidr" {
@@ -64,9 +65,83 @@ variable "db_password" {
   type        = string
   sensitive   = true
 
-  # Regras do RDS: 8 a 128 caracteres, sem / " @ nem espaço.
+  # Regras do RDS (8 a 128, sem / " @ e espaço) + caracteres seguros para o .env do Compose
+  # e para o shell do user_data (sem $ ' ` \ #).
   validation {
-    condition     = can(regex("^[^/\"@ ]{8,128}$", var.db_password))
-    error_message = "db_password deve ter de 8 a 128 caracteres, sem / \" @ ou espaço (regras do RDS)."
+    condition     = can(regex("^[A-Za-z0-9!%*+,.:;=?^_~-]{8,128}$", var.db_password))
+    error_message = "db_password: 8 a 128 caracteres, só letras, números e !%*+,.:;=?^_~- (regras do RDS e do .env)."
+  }
+}
+
+# -----------------------------------------------------------------------------
+# Implantação do Moodle na EC2 (user_data.sh)
+# -----------------------------------------------------------------------------
+
+variable "repo_url" {
+  description = "Repositório público que a EC2 clona (fork do desafio)"
+  type        = string
+  default     = "https://github.com/Sir-Jr/implement_Moodle.git"
+}
+
+variable "repo_ref" {
+  description = "Branch ou tag que a EC2 clona"
+  type        = string
+  default     = "main"
+}
+
+variable "compose_version" {
+  description = "Versão do plugin Docker Compose v2 instalada na EC2"
+  type        = string
+  default     = "2.29.7"
+}
+
+variable "moodle_admin_user" {
+  description = "Usuário administrador do Moodle"
+  type        = string
+  default     = "admin"
+
+  validation {
+    condition     = can(regex("^[a-z][a-z0-9_]{2,31}$", var.moodle_admin_user))
+    error_message = "moodle_admin_user: 3 a 32 caracteres minúsculos, números ou _, começando por letra."
+  }
+}
+
+variable "moodle_admin_password" {
+  description = "Senha do administrador do Moodle (política padrão do Moodle)"
+  type        = string
+  sensitive   = true
+
+  # Política padrão do Moodle: 8+ caracteres com minúscula, maiúscula, número e símbolo.
+  validation {
+    condition = (
+      can(regex("^[A-Za-z0-9!%*+,.:;=?^_~-]{8,64}$", var.moodle_admin_password)) &&
+      can(regex("[a-z]", var.moodle_admin_password)) &&
+      can(regex("[A-Z]", var.moodle_admin_password)) &&
+      can(regex("[0-9]", var.moodle_admin_password)) &&
+      can(regex("[!%*+,.:;=?^_~-]", var.moodle_admin_password))
+    )
+    error_message = "moodle_admin_password: 8 a 64 caracteres com minúscula, maiúscula, número e um de !%*+,.:;=?^_~-."
+  }
+}
+
+variable "moodle_admin_email" {
+  description = "E-mail do administrador do Moodle"
+  type        = string
+  default     = "admin@example.com"
+
+  validation {
+    condition     = can(regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$", var.moodle_admin_email))
+    error_message = "moodle_admin_email deve ser um e-mail válido."
+  }
+}
+
+variable "moodle_site_name" {
+  description = "Nome exibido no site do Moodle"
+  type        = string
+  default     = "Moodle Challenge"
+
+  validation {
+    condition     = can(regex("^[A-Za-z0-9 ._-]{3,60}$", var.moodle_site_name))
+    error_message = "moodle_site_name: 3 a 60 caracteres (letras sem acento, números, espaço, . _ -)."
   }
 }

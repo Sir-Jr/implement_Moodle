@@ -321,6 +321,26 @@ pode fazer o commit e seguir para a E5
 
 **O que foi feito:** commit da E4; início da E5 (`compute`, `user_data.sh`, compose da AWS, outputs da raiz).
 
+**Continuação da P28 (E5):** módulo `compute` implementado pelo Claude: `data "aws_ami"` AL2023 x86_64, `aws_key_pair`
+condicional, `aws_instance` `t3.micro` (validation de tipos), `LabInstanceProfile`, disco gp3 20 GB cifrado, IMDSv2
+obrigatório com hop limit 1, `user_data` por `templatefile` com `user_data_replace_on_change`; outputs `public_ip`,
+`public_dns`, `instance_id`. Novo `terraform/modules/compute/user_data.sh` (swap, Docker, Compose v2 com SHA-256, clone,
+`.env` 600, build, `up --no-build`, instalação CLI com senhas lidas do ambiente do contêiner, verificação final) e
+`docker/docker-compose.aws.yml` (só o serviço `moodle`, porta 80). Raiz: `module "compute"`, 6 outputs (`moodle_url`,
+`public_ip`, `public_dns`, `ec2_public_dns`, `rds_endpoint`, `vpc_id`), variáveis novas com `validation`
+(13 casos testados com `terraform console`), `terraform.tfvars.example` reescrito, `architecture-design.md` v1.3.
+Verificações: `fmt`, `validate`, pytest 65 (os testes passaram a cobrir os 2 arquivos novos), `bash -n`,
+`shellcheck` no script **renderizado** com valores fictícios (0 avisos), `docker compose config` do compose da AWS.
+
+### P29 — 02/12/2026
+
+```text
+aprovo o commit, em seguida vamos para a E6, vou iniciar o lab
+```
+
+**O que foi feito:** commit da E5. Instruções da E6 (credenciais do Lab sem passar pelo chat; `terraform.tfvars` com
+senhas aleatórias geradas localmente e nunca exibidas; `ssh_allowed_cidr` de documentação no plan de evidência).
+
 ## Erros e ocorrências
 
 | # | Data | Etapa | Tipo | O que aconteceu | Causa | Correção / situação |
@@ -347,6 +367,9 @@ pode fazer o commit e seguir para a E5
 | O20 | 02/12 | E3 | ferramenta | no K02b o Kiro (Haiku 4.5) declarou não ter ferramenta de escrita compatível com Windows/WSL e entregou o código para aplicação manual | não confirmada: no K01 (modelo Auto, agente Spec) a escrita em `.kiro/specs/` sobre o mesmo caminho `\\wsl.localhost` funcionou; a limitação pode ser do modelo/agente nesta conversa | **resolvido** (P25): com o modelo **Auto** o Kiro gravou o arquivo (K02c, 0,41 crédito) — a limitação era do Haiku 4.5 nesta conversa, não do caminho WSL. Custo total da tarefa 2: 0,76 crédito (K02 0,16 + K02b 0,19 + K02c 0,41) |
 | O21 | 02/12 | E3 | ferramenta | o `main.tf` gravado pelo Kiro saiu com BOM UTF-8 no início e sem quebra de linha no fim: `terraform fmt -check` falhou (exit 3) | gravação feita pelo lado Windows | `terraform fmt` removeu o BOM e acrescentei a quebra final; conteúdo do Kiro inalterado. Lição: depois de toda gravação do Kiro, rodar `fmt -check` antes do commit |
 | O22 | 02/12 | E3 | erro meu | escrevi "você mesma" na resposta à P24, de novo uma forma com gênero que eu não tinha como saber (já tinha sido corrigido em O12) | descuido | daqui em diante, formas neutras ("você", "pelo editor") |
+| O23 | 02/12 | E5 | erro meu | ao renderizar o `user_data.sh` com `terraform console` dentro da pasta do módulo, o comando falhou (lock file) e o `shellcheck` rodou sobre um arquivo vazio, dando "exit=0" | não conferi a saída da renderização antes de ler o resultado | percebi pela mensagem de erro; refiz numa pasta temporária vazia: 128 linhas renderizadas, `shellcheck` 0 avisos. Lição: conferir o artefato antes de aceitar o "passou" |
+| O24 | 02/12 | E5 | erro meu | ao apertar a `validation` de `db_password`, a substituição deixou uma `}` a mais e o `terraform validate` falhou | recorte de texto mal delimitado no script de edição | corrigido na hora; `validate` ok |
+| O25 | 02/12 | E5 | achado técnico | `db_password` aceitava `$`, `'`, `` ` ``, `\` e `#`, que quebram o `.env` do Compose (`$` é interpolado) ou o shell | a regra anterior seguia só o RDS | `validation` restrita a letras, números e `!%*+,.:;=?^_~-` (testado) |
 
 ## Decisões
 

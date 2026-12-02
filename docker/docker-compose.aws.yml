@@ -1,0 +1,31 @@
+# =============================================================================
+# Docker Compose — Moodle na EC2 (AWS). Usado pelo terraform/modules/compute/user_data.sh.
+#
+# Diferenças em relação ao docker-compose.yml local:
+#   - não há serviço "db": o banco é o RDS PostgreSQL (endereço no .env gerado no boot);
+#   - o Moodle publica a porta 80 do host (a EC2 recebe HTTP direto pelo sg-app);
+#   - a imagem moodle-aws:latest é construída antes pelo user_data (docker build).
+#
+# Uso (na EC2): docker compose -f docker-compose.aws.yml up -d --no-build
+# TODO: Trocar a imagem local por uma imagem versionada no Amazon ECR
+# =============================================================================
+
+services:
+  moodle:
+    image: moodle-aws:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    # Conexão do RDS e conta do administrador; o arquivo é gerado no boot com chmod 600
+    env_file:
+      - .env
+    volumes:
+      - moodle_data:/var/www/html
+      - moodle_www:/var/moodledata
+
+volumes:
+  moodle_data:
+  moodle_www:

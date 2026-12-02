@@ -1,7 +1,7 @@
 # Design de Arquitetura — Moodle na AWS (Learner Lab)
 
 > **Autoria:** Sirlande Martins (RA 6325269) · **Disciplina:** DevOps 2026.2 — UniFAAT
-> **Versão:** 1.2 (E4) · **Data:** 02/12/2026 · **Região:** `us-east-1`
+> **Versão:** 1.3 (E5) · **Data:** 02/12/2026 · **Região:** `us-east-1`
 >
 > Este documento é o **contrato da solução**: o código Terraform implementa o que está aqui, a Spec do
 > Kiro (`.kiro/specs/networking/`) parte daqui, e a revisão confere o código contra ele. Mudou o código,
@@ -90,7 +90,7 @@ Cada linha é um registro de decisão resumido (contexto → escolha → consequ
 | Saída das subnets privadas | Sem NAT Gateway | O RDS não precisa de Internet (os patches são da AWS). Um NAT custaria cerca de US$ 33/mês e abriria uma saída que não é usada. |
 | Acesso IAM na EC2 | `iam_instance_profile = "LabInstanceProfile"` | O Learner Lab bloqueia a criação de IAM (deny explícito na role `voclabs`). O perfil pré-existente dá à EC2 as permissões da `LabRole` sem nenhum recurso IAM no código. |
 | Acesso administrativo | SSH **condicional**: a regra da porta 22 só existe se `ssh_allowed_cidr` for informado (um `/32`) | Atende ao enunciado (22 restrito ao IP) sem deixar a porta aberta por padrão. Sem SSH, o acesso administrativo seria pelo Session Manager, **se** a `LabRole` permitir (a confirmar no `apply`, E7). O `plan` de evidência roda com `ssh_allowed_cidr` preenchido, para a regra 22 exigida pelo enunciado aparecer. |
-| Implantação do Moodle | `user_data.sh` via `templatefile`: Docker + Compose v2 → `git clone` do fork → `.env` gerado → `docker compose -f docker-compose.aws.yml up -d --build` → instalação CLI | Usa o mesmo Dockerfile do ambiente local (paridade). Um compose próprio para a AWS sobe só o serviço `moodle`. A instalação CLI é necessária porque a imagem não lê as variáveis `MOODLE_DATABASE_*` (não há script de entrada que gere o `config.php`). |
+| Implantação do Moodle | `user_data.sh` via `templatefile`: Docker + Compose v2 → `git clone` do fork → `.env` gerado → `docker build` + `docker compose -f docker-compose.aws.yml up -d --no-build` → instalação CLI | Usa o mesmo Dockerfile do ambiente local (paridade). Um compose próprio para a AWS sobe só o serviço `moodle`. A instalação CLI é necessária porque a imagem não lê as variáveis `MOODLE_DATABASE_*` (não há script de entrada que gere o `config.php`). |
 | Credenciais | Variáveis `sensitive = true`; valores em `terraform.tfvars` (ignorado) ou `TF_VAR_*`; no CI, secrets do GitHub | Nenhuma senha no código nem em commit. Ver [Segurança](#segurança) para o risco residual do `user_data`. |
 | Estado do Terraform | Local, ignorado pelo Git | O enunciado não pede backend remoto, e o SCP do Learner Lab bloqueia `GetBucketObjectLockConfiguration`, o que quebrou o refresh de bucket S3 na Aula 05. Backend S3 + DynamoDB fica como evolução. |
 | Workflow de plan | `pull_request` + `workflow_dispatch`, com o plan publicado como comentário na PR | O enunciado pede execução a cada PR; o template sugere dispatch manual. Os dois gatilhos atendem aos dois. |
@@ -152,17 +152,28 @@ for informada, assim como a regra de SSH.
 
 O `user_data.sh` (renderizado com `templatefile`) executa no primeiro boot:
 
-1. `set -euo pipefail`, **sem `set -x`** (o rastreamento gravaria as senhas no log do cloud-init).
+1. `set -euo pipefail`, **sem `set -x`** (o rastreamento gravaria as senhas no log do cloud-init); as etapas são
+   registradas em `/var/log/moodle-bootstrap.log`, sem valores sensíveis, e um `trap` registra a linha que falhar.
 2. Cria 2 GiB de swap (a `t3.micro` tem 1 GiB de RAM).
-3. Instala Docker Engine (`dnf`), o plugin Docker Compose v2 e o git; habilita e inicia o serviço `docker`.
+3. Instala Docker Engine e git pelo `dnf` e o plugin **Docker Compose v2** (versão fixada por variável,
+   `compose_version`) a partir do release oficial no GitHub, **conferindo o SHA-256** publicado no mesmo release.
 4. Clona este repositório (URL e branch por variável) em `/opt/moodle`. **Premissa:** o fork é público; sem isso o
    `git clone` anônimo falha.
-5. Gera `/opt/moodle/docker/.env` com host, porta, nome, usuário e senha do RDS (`chmod 600`, dono root).
-6. Executa `docker compose -f docker-compose.aws.yml up -d --build`: só o serviço `moodle`, porta 80 do host.
+5. Gera `/opt/moodle/docker/.env` (`umask 077` + `chmod 600`, dono root) com host, porta, nome, usuário e senha do RDS
+   e com a conta do administrador do Moodle.
+6. Constrói a imagem `moodle-aws:latest` com o mesmo `docker/Dockerfile` do ambiente local e sobe
+   `docker compose -f docker-compose.aws.yml up -d --no-build`: só o serviço `moodle`, porta 80 do host, sem banco local.
 7. Lê o DNS público pelo IMDSv2 e roda `admin/cli/install.php --non-interactive` dentro do contêiner, com o
-   `wwwroot` público e o banco no RDS. O driver PostgreSQL do Moodle usa a extensão PHP **`pgsql`** (funções `pg_*`),
-   que o `docker/Dockerfile` do template não instalava (só `pdo_pgsql`); ela foi adicionada ao Dockerfile, o que
-   vale também para o ambiente local.
+   `wwwroot` público e o banco no RDS. As senhas são lidas do ambiente do contêiner (`env_file`), não aparecem na linha
+   de comando do host. Se o `config.php` já existir (reboot), a instalação é pulada. O driver PostgreSQL do Moodle
+   usa a extensão PHP **`pgsql`** (funções `pg_*`), que o `docker/Dockerfile` do template não instalava (só
+   `pdo_pgsql`); ela foi adicionada ao Dockerfile, o que vale também para o ambiente local.
+8. Espera até 5 minutos a página de login responder em `http://localhost`; registra sucesso ou falha no log.
+
+**Validação antes do boot.** As senhas vão para um `.env` lido pelo Compose e para o shell do contêiner. Por isso as
+variáveis `db_password` e `moodle_admin_password` só aceitam letras, números e `!%*+,.:;=?^_~-`: ficam de fora `$`
+(interpolação do Compose), `'`, `` ` ``, `\` e `#`. A senha do administrador segue a política padrão do Moodle
+(minúscula, maiúscula, número e símbolo). Assim um valor problemático falha no `terraform plan`, e não no meio do boot.
 
 O IMDSv2 é configurado com `http_put_response_hop_limit = 1` (padrão): o token não atravessa o salto extra da rede
 do Docker, então os contêineres **não** alcançam o serviço de metadados nem as credenciais da instância. O
@@ -174,6 +185,7 @@ Outputs do módulo: `public_ip`, `public_dns` (e `instance_id`).
 
 | Output | Origem | Uso |
 |---|---|---|
+| `moodle_url` | `http://` + `module.compute.public_dns` | endereço para abrir o Moodle |
 | `public_ip`, `public_dns` | `module.compute` | URL do Moodle e `scripts/health-check.sh` |
 | `ec2_public_dns` | `module.compute.public_dns` | nome pedido pela rubrica do template |
 | `rds_endpoint` | `module.database` (host:porta) | diagnóstico; o banco só é alcançável de dentro da VPC |
@@ -233,9 +245,10 @@ obrigatório impede que uma falha de SSRF no PHP leia as credenciais temporária
 
 | Risco | Por que existe | Mitigação aqui | Em produção |
 |---|---|---|---|
-| Senha do banco no `user_data` | o `templatefile` embute os valores; o `user_data` pode ser lido por quem tem `ec2:DescribeInstanceAttribute` na conta e, de dentro da instância, pelo IMDS | conta do Lab é individual; IMDSv2; `.env` com `chmod 600`; sem `set -x` | AWS Secrets Manager ou SSM Parameter Store (SecureString), lido no boot pela role da instância |
+| Senhas do banco e do administrador no `user_data` | o `templatefile` embute os valores; o `user_data` pode ser lido por quem tem `ec2:DescribeInstanceAttribute` na conta e, de dentro da instância, pelo IMDS | conta do Lab é individual; IMDSv2; `.env` com `chmod 600`; sem `set -x` | AWS Secrets Manager ou SSM Parameter Store (SecureString), lido no boot pela role da instância |
 | Senhas no `terraform.tfstate` | o Terraform grava atributos sensíveis em texto no estado | estado local, fora do Git | backend S3 criptografado, com acesso restrito e versionamento |
 | Tráfego HTTP sem TLS | o ACM e o Route 53 não estão disponíveis no Learner Lab | **usar apenas dados fictícios** (ver Governança) | ALB + certificado ACM + redirecionamento 80→443 |
+| Binário do Compose baixado do GitHub no boot | o `dnf` do AL2023 não traz o plugin Compose v2 | versão fixada + conferência do SHA-256 do release (protege contra corrupção, não contra um release comprometido) | imagem própria (AMI ou ECR) com as ferramentas já instaladas e assinadas |
 | Porta 80 aberta ao mundo | requisito funcional (site público) | só o Apache escuta; o SSH fica fechado por padrão | WAF na frente do ALB |
 
 ## Escalabilidade
@@ -334,3 +347,4 @@ acesso. Pela LGPD (Lei 13.709/2018), notas e histórico acadêmico exigem cuidad
 | 1.0 | 02/12/2026 | Primeira versão (etapa E1), antes da implementação dos módulos |
 | 1.1 | 02/12/2026 | Ajustes do parecer V01: AZ do RDS fixada, extensão `pgsql`, outputs da raiz, VPC no custo, orçamento do Learner Lab, premissas do IMDS e do `git clone` |
 | 1.2 | 02/12/2026 | E4: parameter group com `rds.force_ssl = 1`, backup e janelas definidos, validação das credenciais |
+| 1.3 | 02/12/2026 | E5: passos reais do `user_data.sh` (Compose com SHA-256, build + `--no-build`, verificação final), validação das senhas para o `.env`, output `moodle_url`, risco do binário baixado |
