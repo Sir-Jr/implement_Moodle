@@ -21,10 +21,29 @@ Arquivo `.kiro/steering/projeto.md` (fica fora do Git; só `.kiro/specs/` é ver
 
 | ID | Etapa | Modo | Objetivo | Estado |
 |---|:-:|---|---|---|
-| K01 | E2 | Spec | Spec do módulo escolhido a partir da arquitetura | a escrever depois da V01 |
+| K01 | E2 | Spec | Spec do módulo `networking` a partir da arquitetura (D02) | **pronto para colar** |
 | K02 | E6 | Vibe | `scripts/validar.sh terraform` (fmt, validate, plan) | a escrever na E6 |
 | K03 | E9 | Workflow | revisão do módulo pronto com o workflow disponível | a escrever na E9 |
 | K04 | E10 | Vibe | `scripts/validar.sh docker` e `scripts/validar.sh pytest` | a escrever na E10 |
+
+## K01 — Spec do módulo `networking` (E2)
+
+**Como usar:** no Kiro, abra a pasta do fork, clique em **Spec** (não Vibe) e cole o texto abaixo. O Kiro gera as três
+fases em sequência e pede aprovação em cada uma. Para gastar pouco: leia cada fase e, se estiver de acordo com o
+`docs/architecture-design.md`, responda só `aprovado, siga`. Se algo divergir, **não peça reescrita no Kiro**: aprove,
+e eu corrijo a divergência aqui e registro o ajuste manual (o enunciado pede exatamente esse relato).
+
+```text
+Crie a Spec do módulo Terraform networking em .kiro/specs/networking/ (requirements.md, design.md, tasks.md).
+Fonte única: docs/architecture-design.md, seções "Decisões de Design", "VPC", "Subnets", "Internet Gateway e Route Table", "Security Group — EC2", "Security Group — RDS" e "Outputs da raiz"; variáveis atuais em terraform/modules/networking/variables.tf.
+Requirements: critérios de aceitação no formato EARS, incluindo restrições do Learner Lab (us-east-1, nenhum recurso IAM), regra SSH 22 criada só quando ssh_allowed_cidr não for vazio (validation recusando 0.0.0.0/0), sg-db sem regra de egress, e os outputs vpc_id, public_subnet_ids, private_subnet_ids, ec2_security_group_id, rds_security_group_id.
+Design: CIDRs, AZs (data source aws_availability_zones), route tables e nomes exatamente como no documento.
+Tasks: de 5 a 8 tarefas pequenas, cada uma ligada aos requisitos. Não implemente código agora e não altere nada fora de .kiro/specs/networking/.
+```
+
+**Depois:** me avise quando as três fases estiverem aprovadas. Eu leio os arquivos, comparo com a arquitetura,
+registro aqui o que o Kiro gerou e o que precisou de ajuste, e a revisora emite o V02. Tire um screenshot da tela final
+da Spec (as três abas) — serve de evidência extra do Entregável 5.
 
 ## Execuções
 
