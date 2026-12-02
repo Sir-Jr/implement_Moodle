@@ -46,7 +46,10 @@ web_modules/
 
 # TypeScript cache
 *.tsbuildinfo
-.kiro/
+
+# Kiro: só as Specs são versionadas (entregável da prova)
+.kiro/*
+!.kiro/specs/
 
 # Optional npm cache directory
 .npm
@@ -75,6 +78,8 @@ web_modules/
 *.tfvars
 terraform.tfstate
 terraform.tfstate.backup
+*.tfstate
+*.tfstate.backup
 # Providers e módulos baixados pelo terraform init (o .terraform.lock.hcl é versionado)
 .terraform/
 
