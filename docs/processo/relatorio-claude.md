@@ -653,6 +653,17 @@ ok para os commits, saldo 11.95
 até aqui: 11,95 (K01 Spec ≈ 9,35; tarefa 2 ≈ 0,76 + diferença não explicada ≈ 0,53; K04 0,52; K05 0,79). A descrição de
 2–5 linhas do Workflow para o `entrega.md` segue como rascunho, aguardando aprovação de Sirlande.
 
+### P54 — 02/12/2026
+
+```text
+atualize o print do workflow por esse [Image #26]
+```
+
+(Image #26: mesmo run `investigate-moodle-postgre…` COMPLETED, agora com o card "Workflow report" expandido mostrando o
+resumo do `wf-planner` e o caminho do relatório `.agents/tasks/investigate-moodle-postgres.md`; contador 11.95 / 50.)
+
+**O que foi feito:** `docs/img/evidencias/e9-kiro-workflow-investigate-concluido.png` substituído pelo novo print.
+
 ## Erros e ocorrências
 
 | # | Data | Etapa | Tipo | O que aconteceu | Causa | Correção / situação |
