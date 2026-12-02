@@ -19,7 +19,7 @@ db_password = ""
 
 # EC2 clona este repositório no boot (precisa ser público).
 repo_url = "https://github.com/Sir-Jr/implement_Moodle.git"
-repo_ref = "main"
+repo_ref = "main" # até o merge: "feature/terraform-aws" (a main ainda não tem o docker-compose.aws.yml)
 
 # Administrador do Moodle. Senha: 8+ com minúscula, maiúscula, número e um de !%*+,.:;=?^_~-
 moodle_admin_user     = "admin"

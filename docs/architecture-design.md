@@ -1,7 +1,7 @@
 # Design de Arquitetura — Moodle na AWS (Learner Lab)
 
 > **Autoria:** Sirlande Martins (RA 6325269) · **Disciplina:** DevOps 2026.2 — UniFAAT
-> **Versão:** 1.3 (E5) · **Data:** 02/12/2026 · **Região:** `us-east-1`
+> **Versão:** 1.4 (E6) · **Data:** 02/12/2026 · **Região:** `us-east-1`
 >
 > Este documento é o **contrato da solução**: o código Terraform implementa o que está aqui, a Spec do
 > Kiro (`.kiro/specs/networking/`) parte daqui, e a revisão confere o código contra ele. Mudou o código,
@@ -160,15 +160,21 @@ O `user_data.sh` (renderizado com `templatefile`) executa no primeiro boot:
 4. Clona este repositório (URL e branch por variável) em `/opt/moodle`. **Premissa:** o fork é público; sem isso o
    `git clone` anônimo falha.
 5. Gera `/opt/moodle/docker/.env` (`umask 077` + `chmod 600`, dono root) com host, porta, nome, usuário e senha do RDS
-   e com a conta do administrador do Moodle.
+   e com a conta do administrador do Moodle, mais `PGSSLMODE=require` (o cliente PostgreSQL também exige TLS).
 6. Constrói a imagem `moodle-aws:latest` com o mesmo `docker/Dockerfile` do ambiente local e sobe
    `docker compose -f docker-compose.aws.yml up -d --no-build`: só o serviço `moodle`, porta 80 do host, sem banco local.
 7. Lê o DNS público pelo IMDSv2 e roda `admin/cli/install.php --non-interactive` dentro do contêiner, com o
-   `wwwroot` público e o banco no RDS. As senhas são lidas do ambiente do contêiner (`env_file`), não aparecem na linha
-   de comando do host. Se o `config.php` já existir (reboot), a instalação é pulada. O driver PostgreSQL do Moodle
+   `wwwroot` público, o banco no RDS e `--chmod=2770` no dataroot. As senhas vêm do ambiente do contêiner (`env_file`):
+   não aparecem no comando `docker compose exec` do host, mas ficam no argv do processo `php` durante os minutos da
+   instalação (ver riscos residuais). Se o `config.php` já existir (script reexecutado à mão), a instalação é pulada;
+   o cloud-init roda o `user_data` só no primeiro boot da instância. O driver PostgreSQL do Moodle
    usa a extensão PHP **`pgsql`** (funções `pg_*`), que o `docker/Dockerfile` do template não instalava (só
    `pdo_pgsql`); ela foi adicionada ao Dockerfile, o que vale também para o ambiente local.
-8. Espera até 5 minutos a página de login responder em `http://localhost`; registra sucesso ou falha no log.
+8. Espera até 5 minutos a página de login responder **HTTP 200** em `http://localhost` com o cabeçalho `Host` igual ao
+   DNS público (o `wwwroot`), e registra sucesso ou falha no log.
+
+Volumes do contêiner na EC2: `moodle_code` (código em `/var/www/html`) e `moodle_data` (arquivos em `/var/moodledata`).
+Como o código fica num volume, um novo `docker build` só vale depois de remover o volume `moodle_code`.
 
 **Validação antes do boot.** As senhas vão para um `.env` lido pelo Compose e para o shell do contêiner. Por isso as
 variáveis `db_password` e `moodle_admin_password` só aceitam letras, números e `!%*+,.:;=?^_~-`: ficam de fora `$`
@@ -207,7 +213,8 @@ Por ser ambiente de laboratório: `skip_final_snapshot = true`, `deletion_protec
 
 **Conexão cifrada obrigatória.** Um `aws_db_parameter_group` próprio (família `postgres15`) define
 `rds.force_ssl = 1`: o RDS recusa conexões sem TLS. O Moodle conecta pelo `libpq`, cujo `sslmode` padrão (`prefer`)
-negocia TLS sozinho quando o servidor oferece, então nenhuma configuração extra é necessária no Moodle.
+negocia TLS sozinho quando o servidor oferece; além disso, o `.env` da EC2 define `PGSSLMODE=require`, então o cliente
+também exige cifragem e a intenção fica explícita no código.
 O backup de 1 dia e o parameter group só são confirmados no `apply` (o `plan` não consulta as restrições do Learner
 Lab); se o Lab recusar algum deles, o ajuste e o motivo entram no histórico deste documento.
 
@@ -249,6 +256,7 @@ obrigatório impede que uma falha de SSRF no PHP leia as credenciais temporária
 | Senhas no `terraform.tfstate` | o Terraform grava atributos sensíveis em texto no estado | estado local, fora do Git | backend S3 criptografado, com acesso restrito e versionamento |
 | Tráfego HTTP sem TLS | o ACM e o Route 53 não estão disponíveis no Learner Lab | **usar apenas dados fictícios** (ver Governança) | ALB + certificado ACM + redirecionamento 80→443 |
 | Binário do Compose baixado do GitHub no boot | o `dnf` do AL2023 não traz o plugin Compose v2 | versão fixada + conferência do SHA-256 do release (protege contra corrupção, não contra um release comprometido) | imagem própria (AMI ou ECR) com as ferramentas já instaladas e assinadas |
+| Senhas no argv do `php install.php` | o `install.php` só recebe as credenciais por parâmetro | janela de minutos no primeiro boot, instância de uso único, sem outros usuários locais | instalação a partir de um `config.php` gerado com as credenciais lidas do Secrets Manager |
 | Porta 80 aberta ao mundo | requisito funcional (site público) | só o Apache escuta; o SSH fica fechado por padrão | WAF na frente do ALB |
 
 ## Escalabilidade
@@ -256,7 +264,10 @@ obrigatório impede que uma falha de SSRF no PHP leia as credenciais temporária
 **Limitações atuais (assumidas pelo ambiente Learner Lab):** uma única EC2 numa única AZ (ponto único de falha);
 `t3.micro` com 1 GiB de RAM, que atende poucos usuários simultâneos; `moodledata` em volume Docker local, que não
 se compartilha entre instâncias; RDS Single-AZ `db.t3.micro`; sessão do Lab de cerca de 4 horas, com a infraestrutura
-destruída ao fim.
+destruída ao fim. **O `wwwroot` é gravado com o DNS público do primeiro boot:** quando a sessão do Lab termina, a EC2 é
+parada e, ao voltar, recebe outro IP e outro DNS, e o Moodle passa a redirecionar para o endereço antigo. Por isso o
+`apply`, os testes e as capturas acontecem na mesma sessão, terminando com `terraform destroy`. Em produção, um Elastic IP
+ou um ALB com domínio próprio resolve isso.
 
 **Como escalar em produção:**
 
@@ -348,3 +359,4 @@ acesso. Pela LGPD (Lei 13.709/2018), notas e histórico acadêmico exigem cuidad
 | 1.1 | 02/12/2026 | Ajustes do parecer V01: AZ do RDS fixada, extensão `pgsql`, outputs da raiz, VPC no custo, orçamento do Learner Lab, premissas do IMDS e do `git clone` |
 | 1.2 | 02/12/2026 | E4: parameter group com `rds.force_ssl = 1`, backup e janelas definidos, validação das credenciais |
 | 1.3 | 02/12/2026 | E5: passos reais do `user_data.sh` (Compose com SHA-256, build + `--no-build`, verificação final), validação das senhas para o `.env`, output `moodle_url`, risco do binário baixado |
+| 1.4 | 02/12/2026 | Ajustes do parecer V03: `PGSSLMODE=require`, `--chmod=2770`, verificação final com `Host` e HTTP 200, volumes renomeados, limitação do `wwwroot` entre sessões do Lab, risco das senhas no argv |

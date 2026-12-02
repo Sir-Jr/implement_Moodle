@@ -421,7 +421,7 @@ Para qualquer execução do módulo, o SG_DB não admite conexões na porta 5432
 Para qualquer valor de `ssh_allowed_cidr`:
 - Se `ssh_allowed_cidr == ""`, então nenhuma regra de ingress na porta 22 é criada no SG_App.
 - Se `ssh_allowed_cidr` é um IPv4 `/32` válido, então exatamente uma regra de ingress na porta 22 é criada com esse CIDR como origem.
-- Se `ssh_allowed_cidr` não é vazio nem um `/32` válido (inclui qualquer `/0`), então o `terraform plan` falha antes de qualquer chamada à API.
+- Se `ssh_allowed_cidr` não é vazio nem um `/32` válido (inclui qualquer `/0`), então o `terraform plan` falha e nenhum recurso é criado.
 
 **Validates: Requirements 8.1, 8.2, 8.3**
 
@@ -439,7 +439,7 @@ Para qualquer arquivo `.tf` pertencente ao módulo `networking`, não existe nen
 
 ### Valor inválido de `ssh_allowed_cidr`
 
-A validação da variável `ssh_allowed_cidr` ocorre no `terraform plan`, antes de qualquer chamada à API AWS. A mensagem de erro explícita guia o operador:
+A validação da variável `ssh_allowed_cidr` ocorre no `terraform plan` (na variável da raiz e na do módulo); o plan falha e nenhum recurso é criado. A mensagem de erro explícita guia o operador:
 
 ```
 Error: Invalid value for variable
@@ -467,7 +467,7 @@ Este módulo é IaC declarativo. A verificação usa só o que o projeto de fato
 |---|---|---|---|
 | `terraform fmt -check -recursive terraform/` e `terraform validate` | antes de cada commit e no CI (`terraform-validate.yml`) | sintaxe HCL, referências, tipos | 1–11 (estrutura) |
 | `terraform plan` na raiz, com `ssh_allowed_cidr` preenchido (um `/32`) | `scripts/validar.sh terraform` e workflow `terraform-plan.yml` no PR | VPC, 4 subnets com os CIDRs esperados, IGW, 2 route tables, 4 associações, `sg-app` com 80 e 22, `sg-db` com 5432 do `sg-app` e sem egress, nenhum `aws_iam_*` | 1–11 |
-| `terraform plan -var="ssh_allowed_cidr=0.0.0.0/0"` na raiz | uma vez, como evidência | o plan falha na `validation`, antes de chamar a API | 8.3 |
+| `terraform plan -var="ssh_allowed_cidr=0.0.0.0/0"` na raiz | uma vez, como evidência | o plan falha na `validation` e nada é criado | 8.3 |
 | revisão do plan | parecer da revisão antes de qualquer `apply` | regras de SG e ausência de rota de saída na RT privada | 6, 7, 8, 9 |
 | `terraform apply` + health-check (opcional) | sessão do Learner Lab, seguida de `destroy` | Moodle responde no DNS público; o RDS não é alcançável de fora | ponta a ponta |
 
@@ -489,5 +489,6 @@ feitos manualmente em 02/12/2026, com o motivo:
 | 7 | Testing Strategy | Conftest/OPA e planos em CI que o projeto não terá | reescrita com o que é executado | não prometer verificação que não existe |
 | 8 | tarefas 1, 6, 8 | rastreabilidade e comandos imprecisos | cobertura corrigida; `init -backend=false`; módulo instanciado na raiz | o plan só mostra o módulo se a raiz o instanciar |
 | 9 | diagrama, nomes | SGs desenhados dentro das subnets; nomes literais | EC2/RDS nas subnets certas; nomes com `var.project_name` | SG é recurso da VPC; a 1b é reserva; `project_name` existia sem uso |
+| 10 | Req 8.3 | (ajuste 2 dizia "antes de qualquer chamada à API") | "o plan falha e nenhum recurso é criado" | o plan de recusa real (parecer V03) leu data sources antes do erro; a garantia verdadeira é que nada é criado |
 
 Detalhes e pareceres: `docs/processo/relatorio-kiro.md` e `docs/processo/pareceres/V02.md`.

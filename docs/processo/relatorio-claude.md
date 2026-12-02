@@ -341,12 +341,48 @@ aprovo o commit, em seguida vamos para a E6, vou iniciar o lab
 **O que foi feito:** commit da E5. Instruções da E6 (credenciais do Lab sem passar pelo chat; `terraform.tfvars` com
 senhas aleatórias geradas localmente e nunca exibidas; `ssh_allowed_cidr` de documentação no plan de evidência).
 
+### P30 — 02/12/2026
+
+```text
+qual é o comando para editar e salvar no nano?
+```
+
+**O que foi feito:** instruções do nano (Ctrl+K, Ctrl+Shift+V, Ctrl+O, Ctrl+X), sem que as credenciais passem pelo chat.
+
+### P31 — 02/12/2026
+
+```text
+credencial atualizada
+```
+
+**O que foi feito (E6):** `aws sts get-caller-identity` ok (identidade não exibida), região `us-east-1`. `terraform.tfvars`
+gerado localmente com senhas aleatórias (24 e 20 caracteres), `chmod 600`, ignorado pelo Git, nunca exibido;
+`ssh_allowed_cidr = 203.0.113.10/32` (RFC 5737) e `repo_ref = feature/terraform-aws`. **`terraform plan`: 18 to add,
+0 to change, 0 to destroy** (sem `aws_key_pair`, pois a chave pública está vazia). Conferido no JSON do plano: `sg-app`
+80 de `0.0.0.0/0` e 22 só de `203.0.113.10/32`; `sg-db` 5432 por SG e `egress = []`; RDS PG 15 `db.t3.micro` 20 GB gp3
+cifrado, privado, Single-AZ em `us-east-1a`, backup 1 dia; parameter group `postgres15` com `rds.force_ssl = 1`; EC2
+`t3.micro`, `LabInstanceProfile`, IMDSv2 `required` com hop 1, disco cifrado; subnets 10.0.1/2 (públicas) e
+10.0.101/102 (privadas) em 1a/1b; nenhum `aws_iam_*`; **0 ocorrências das senhas na saída do plan**. Plan de recusa
+com `ssh_allowed_cidr=0.0.0.0/0`: **exit 1**, mensagem da validation. Parecer V03 disparado antes de qualquer apply.
+
+**Continuação da P31 (V03):** parecer V03 da revisora: APROVADO COM AJUSTES, pode seguir para o apply (0 bloqueia,
+4 ajuste, 6 sugestão). Os 10 itens foram aplicados (ver V03). Re-plan: 18 to add; recusa exit 1 já na variável raiz.
+
+### P32 — 02/12/2026
+
+```text
+aceito o V03, pode fazer o commit e o apply
+```
+
+**O que foi feito (E7):** V03 fechado como "aceito"; commit e push da branch antes do apply (a EC2 clona do GitHub);
+`terraform apply` na mesma sessão do Lab; nenhum push na branch até o Moodle responder.
+
 ## Erros e ocorrências
 
 | # | Data | Etapa | Tipo | O que aconteceu | Causa | Correção / situação |
 |:-:|---|:-:|---|---|---|---|
 | O01 | 02/12 | E0 | ambiente | `docker.exe ps` falhou: daemon do Docker Desktop não encontrado | Docker Desktop fechado no Windows | **resolvido** 02/12: Docker Desktop iniciado pelo terminal com autorização de Sirlande (P02) |
-| O02 | 02/12 | E0 | ambiente | `aws sts get-caller-identity` → `ExpiredToken` | credenciais do Learner Lab vencidas | Sirlande renova quando eu avisar (P07); necessário só a partir da E6 |
+| O02 | 02/12 | E0 | ambiente | `aws sts get-caller-identity` → `ExpiredToken` | credenciais do Learner Lab vencidas | **resolvido** (P31): credenciais renovadas por Sirlande no próprio terminal; `sts` ok |
 | O03 | 02/12 | E0 | ambiente | `hypothesis` ausente: o `pytest` do template não roda | dependência não instalada | **resolvido** 02/12: instalado via `pip --target` (ver O07); 63 testes passam |
 | O04 | 02/12 | E0 | ambiente | `graphviz` (`dot`) ausente | necessário para gerar o diagrama com ícones AWS | **resolvido** 02/12: Sirlande instalou num terminal próprio (opção A); `dot` 14.1.2 confirmado |
 | O05 | 02/12 | E0 | pendência herdada | branch local `feature/terraform-aws` com 11 arquivos alterados e sem commit (preparação de 18/11) | trabalho anterior não validado | revisar na E0, junto com a E3–E5 |
@@ -370,6 +406,8 @@ senhas aleatórias geradas localmente e nunca exibidas; `ssh_allowed_cidr` de do
 | O23 | 02/12 | E5 | erro meu | ao renderizar o `user_data.sh` com `terraform console` dentro da pasta do módulo, o comando falhou (lock file) e o `shellcheck` rodou sobre um arquivo vazio, dando "exit=0" | não conferi a saída da renderização antes de ler o resultado | percebi pela mensagem de erro; refiz numa pasta temporária vazia: 128 linhas renderizadas, `shellcheck` 0 avisos. Lição: conferir o artefato antes de aceitar o "passou" |
 | O24 | 02/12 | E5 | erro meu | ao apertar a `validation` de `db_password`, a substituição deixou uma `}` a mais e o `terraform validate` falhou | recorte de texto mal delimitado no script de edição | corrigido na hora; `validate` ok |
 | O25 | 02/12 | E5 | achado técnico | `db_password` aceitava `$`, `'`, `` ` ``, `\` e `#`, que quebram o `.env` do Compose (`$` é interpolado) ou o shell | a regra anterior seguia só o RDS | `validation` restrita a letras, números e `!%*+,.:;=?^_~-` (testado) |
+| O26 | 02/12 | E6 | erro meu (segurança) | gerei `plan.json` e `tfplan` no scratchpad para inspecionar o plano: os dois continham `db_password` e `moodle_admin_password` em texto puro | o Terraform não mascara variáveis no JSON nem no plano binário; eu só tinha conferido o `plan.txt` | apontado pela revisora (V03 item 8); arquivos apagados, varredura do scratchpad sem senhas, `.gitignore` cobre planos salvos. Nunca estiveram no repositório |
+| O27 | 02/12 | E6 | erro meu | ao aplicar o item 7 do V03, o `%{http_code}` do curl quebrou o `templatefile` (diretiva de template) e o plan falhou; o `validate` não acusou | sintaxe `%{` reservada no templatefile | escapado como `%%{http_code}`; renderização + shellcheck + plan ok. Lição: depois de mexer no `user_data.sh`, sempre renderizar e rodar o plan |
 
 ## Decisões
 
@@ -391,3 +429,4 @@ senhas aleatórias geradas localmente e nunca exibidas; `ssh_allowed_cidr` de do
 |---|:-:|---|---|
 | V01 | E1 | APROVADO COM AJUSTES (0 bloqueia, 8 ajuste, 6 sugestão); 13 itens aplicados, 1 em parte | aceito (P08) |
 | V02 | E2 | APROVADO COM AJUSTES (0 bloqueia, 9 ajuste, 3 sugestão); 12 aplicados como ajuste manual na Spec | aceito (P19) |
+| V03 | E3–E6 | APROVADO COM AJUSTES, pode seguir para o apply (0 bloqueia, 4 ajuste, 6 sugestão); 10 aplicados | aceito (P32) |

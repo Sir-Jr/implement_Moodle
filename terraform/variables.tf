@@ -33,9 +33,18 @@ variable "ec2_public_key" {
 }
 
 variable "ssh_allowed_cidr" {
-  description = "Seu IP no formato /32 para SSH na EC2. Vazio = sem regra SSH (validado no módulo networking)"
+  description = "Seu IP no formato /32 para SSH na EC2. Vazio = sem regra SSH"
   type        = string
   default     = ""
+
+  # Repetida da variável do módulo networking: na raiz, a recusa aparece antes no plan.
+  validation {
+    condition = var.ssh_allowed_cidr == "" || (
+      can(cidrnetmask(var.ssh_allowed_cidr)) &&
+      endswith(var.ssh_allowed_cidr, "/32")
+    )
+    error_message = "ssh_allowed_cidr deve ser vazio ou um único IPv4 no formato /32 (ex.: 203.0.113.10/32)."
+  }
 }
 
 variable "db_name" {
@@ -84,7 +93,7 @@ variable "repo_url" {
 }
 
 variable "repo_ref" {
-  description = "Branch ou tag que a EC2 clona"
+  description = "Branch ou tag que a EC2 clona. Até o merge na main, use a branch da feature (a main não tem o docker-compose.aws.yml)"
   type        = string
   default     = "main"
 }

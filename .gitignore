@@ -80,6 +80,10 @@ terraform.tfstate
 terraform.tfstate.backup
 *.tfstate
 *.tfstate.backup
+# Planos salvos e exportados contêm variáveis sensíveis em texto puro
+*.tfplan
+tfplan
+plan*.json
 # Providers e módulos baixados pelo terraform init (o .terraform.lock.hcl é versionado)
 .terraform/
 

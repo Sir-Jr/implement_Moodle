@@ -13,6 +13,8 @@
 # TODO: Ler as senhas do AWS Secrets Manager/SSM em vez de recebê-las no user_data
 # =============================================================================
 set -euo pipefail
+# O cloud-init pode rodar o script sem HOME; docker, compose e git usam o diretório do usuário.
+export HOME=/root
 
 LOG=/var/log/moodle-bootstrap.log
 APP_DIR=/opt/moodle
@@ -74,6 +76,8 @@ MOODLE_USERNAME=${moodle_admin_user}
 MOODLE_PASSWORD=${moodle_admin_password}
 MOODLE_EMAIL=${moodle_admin_email}
 MOODLE_SITE_NAME=${moodle_site_name}
+# O libpq lê do ambiente: exige TLS também do lado do cliente (o RDS tem rds.force_ssl = 1)
+PGSSLMODE=require
 ENVEOF
 chmod 600 .env
 umask 022
@@ -103,7 +107,7 @@ else
   # shellcheck disable=SC2016
   $COMPOSE exec -T -u www-data -e WWWROOT="http://$PUBLIC_DNS" moodle sh -c '
     php /var/www/html/admin/cli/install.php --non-interactive --agree-license \
-      --lang=en --wwwroot="$WWWROOT" --dataroot=/var/moodledata \
+      --lang=en --wwwroot="$WWWROOT" --dataroot=/var/moodledata --chmod=2770 \
       --dbtype=pgsql --dbhost="$MOODLE_DATABASE_HOST" --dbport="$MOODLE_DATABASE_PORT_NUMBER" \
       --dbname="$MOODLE_DATABASE_NAME" --dbuser="$MOODLE_DATABASE_USER" \
       --dbpass="$MOODLE_DATABASE_PASSWORD" --prefix=mdl_ \
@@ -116,8 +120,10 @@ fi
 # -----------------------------------------------------------------------------
 # 7. Verificação final: a página inicial responde na porta 80
 # -----------------------------------------------------------------------------
+# Host = DNS público (o wwwroot): sem ele o Moodle redirecionaria, e o teste não provaria a página real.
 for i in $(seq 1 30); do
-  if curl -fsS -o /dev/null "http://localhost/login/index.php"; then
+  CODE=$(curl -s -o /dev/null -w '%%{http_code}' -H "Host: $PUBLIC_DNS" "http://localhost/login/index.php" || true)
+  if [ "$CODE" = "200" ]; then
     log "Moodle respondendo em http://$PUBLIC_DNS (tentativa $i)"
     exit 0
   fi

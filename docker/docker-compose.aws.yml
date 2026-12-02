@@ -22,10 +22,12 @@ services:
     # Conexão do RDS e conta do administrador; o arquivo é gerado no boot com chmod 600
     env_file:
       - .env
+    # Nomes ajustados ao conteúdo (no compose local do template estão invertidos).
+    # Atenção: o código fica no volume moodle_code; um novo build só vale depois de remover esse volume.
     volumes:
-      - moodle_data:/var/www/html
-      - moodle_www:/var/moodledata
+      - moodle_code:/var/www/html
+      - moodle_data:/var/moodledata
 
 volumes:
+  moodle_code:
   moodle_data:
-  moodle_www:

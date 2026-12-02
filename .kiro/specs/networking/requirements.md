@@ -104,7 +104,7 @@ Este documento especifica os requisitos funcionais e de restrição para o módu
 
 1. WHEN `ssh_allowed_cidr` for uma string não vazia, THE Networking_Module SHALL adicionar uma regra de ingress ao SG_App permitindo TCP na porta 22 originado do CIDR definido em `ssh_allowed_cidr`.
 2. IF `ssh_allowed_cidr` for uma string vazia (`""`), THEN THE Networking_Module SHALL não criar nenhuma regra de ingress na porta 22 no SG_App.
-3. IF `ssh_allowed_cidr` não for vazio nem um bloco IPv4 `/32` válido, THEN THE Networking_Module SHALL rejeitar o valor no `terraform plan`, com uma mensagem de erro de validação, antes de qualquer chamada à API da AWS.
+3. IF `ssh_allowed_cidr` não for vazio nem um bloco IPv4 `/32` válido, THEN THE Networking_Module SHALL fazer o `terraform plan` falhar com uma mensagem de erro de validação, sem que nenhum recurso seja criado.
 
 ### Requirement 9: Security Group do Banco de Dados (SG_DB)
 
