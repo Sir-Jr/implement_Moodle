@@ -22,9 +22,26 @@ Arquivo `.kiro/steering/projeto.md` (fica fora do Git; só `.kiro/specs/` é ver
 | ID | Etapa | Modo | Objetivo | Estado |
 |---|:-:|---|---|---|
 | K01 | E2 | Spec | Spec do módulo `networking` a partir da arquitetura (D02) | **pronto para colar** |
-| K02 | E6 | Vibe | `scripts/validar.sh terraform` (fmt, validate, plan) | a escrever na E6 |
-| K03 | E9 | Workflow | revisão do módulo pronto com o workflow disponível | a escrever na E9 |
-| K04 | E10 | Vibe | `scripts/validar.sh docker` e `scripts/validar.sh pytest` | a escrever na E10 |
+| K02 | E3 | Spec → Start task | executar a **tarefa 2** da Spec (VPC + data source de AZs), modelo Haiku 4.5 | **pronto** |
+| K03 | E6/E10 | Vibe | execução oficial única: `scripts/validar.sh tudo` (Docker, pytest, fmt, validate, plan), Haiku 4.5 | a escrever |
+| K04 | E9 | Workflow | Bug Fix ("investigate") sobre um problema real e pequeno, modelo Auto | a escrever |
+
+## K02 — Executar a tarefa 2 da Spec `networking` (E3)
+
+**Antes de tudo: troque o modelo para `Claude Haiku 4.5` (0,4x)** no seletor do rodapé do chat. A tarefa é pequena e
+mecânica (um data source e um recurso), não precisa do Auto (1,0x).
+
+**Como usar:** abra `.kiro/specs/networking/tasks.md` no Kiro. Acima da tarefa **2** ("Implementar VPC e data source de
+AZs") clique em **Start task**. Se o Kiro abrir o chat pedindo instrução, cole:
+
+```text
+Execute somente a tarefa 2 de .kiro/specs/networking/tasks.md, editando apenas terraform/modules/networking/main.tf. Mantenha no arquivo as linhas "# TODO:" das tarefas ainda não feitas (o teste test_todo_comments exige pelo menos um "# TODO:"). Não rode terraform, não gere documentação, responda só com o diff aplicado.
+```
+
+**Supervised:** aprove a edição só se o arquivo for `terraform/modules/networking/main.tf`. **Não** use "Run All Tasks".
+
+**Depois:** me avise e mande o saldo de créditos (antes: 9,5 / 50). Eu confiro o código (`fmt`, `validate`, aderência à
+Spec), marco o que for ajuste manual e sigo com as tarefas 3 a 8.
 
 ## K01 — Spec do módulo `networking` (E2)
 

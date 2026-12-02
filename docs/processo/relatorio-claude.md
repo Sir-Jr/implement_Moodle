@@ -210,6 +210,16 @@ aceito o V02, confirmo o orçamento, pode fazer os commits
 **O que foi feito:** V02 fechado como "aceito"; D08 confirmado. Commits da E2 em duas camadas: a Spec **original** do
 Kiro e, em seguida, os ajustes manuais — o diff do Git mostra exatamente o que foi mudado à mão.
 
+### P20 — 02/12/2026
+
+```text
+pode fazer o commit da tarefa 1
+```
+
+**O que foi feito:** E3 iniciada. Tarefa 1 da Spec (validation `/32` do `ssh_allowed_cidr`) implementada pelo Claude e
+commitada antes do K02, para a mudança do Kiro (tarefa 2) ficar isolada no diff seguinte. TODO obsoleto do
+`variables.tf` atualizado. K02 escrito (modelo Haiku 4.5, aviso D09).
+
 ## Erros e ocorrências
 
 | # | Data | Etapa | Tipo | O que aconteceu | Causa | Correção / situação |

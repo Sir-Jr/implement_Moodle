@@ -6,7 +6,7 @@ Implementar os recursos de rede do Moodle na AWS dentro de `terraform/modules/ne
 
 ## Tasks
 
-- [ ] 1. Atualizar `variables.tf` — adicionar `default` e `validation` em `ssh_allowed_cidr`
+- [x] 1. Atualizar `variables.tf` — adicionar `default` e `validation` em `ssh_allowed_cidr`
   - Adicionar `default = ""` à variável `ssh_allowed_cidr` para torná-la opcional.
   - Adicionar bloco `validation` que aceita só vazio ou um IPv4 `/32` válido (`can(cidrnetmask(...)) && endswith(..., "/32")`), recusando qualquer `/0`.
   - Manter as variáveis `project_name` e `vpc_cidr` sem alteração.
