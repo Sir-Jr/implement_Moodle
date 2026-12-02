@@ -289,6 +289,22 @@ ok
 
 **O que foi feito:** commit da tarefa 2; início das tarefas 3 a 8 pelo Claude.
 
+**Continuação da P26:** tarefas 3–8 implementadas pelo Claude no `networking` (subnets com `cidrsubnet`, IGW, RT pública
+e privada com associações, `sg-app` com 80 + SSH `dynamic` + egress, `sg-db` com 5432 só do `sg-app` e `egress = []`,
+5 outputs, `module "networking"` ligado na raiz; `ssh_allowed_cidr` da raiz com `default = ""`). Descrições dos SGs sem
+acento (a AWS só aceita ASCII nesse campo). Verificações: `fmt`, `validate` (raiz e módulo), pytest 63, nenhum
+`aws_iam_*`, nenhum `cidr_blocks` no `sg-db`, RT privada sem `0.0.0.0/0`, ≥1 `# TODO:` por arquivo. Tarefas 3–8 `[x]`.
+
+### P27 — 02/12/2026
+
+```text
+pode fazer o commit e seguir para a E4, saldo atual 10.64
+```
+
+**O que foi feito:** commit do módulo `networking` completo; início da E4 (`database`). Saldo do Kiro: 10,64 / 50.
+A soma das estimativas exibidas pelo Kiro dava ≈ 10,08 (9,33 + 0,16 + 0,19 + 0,41 − arredondamentos); a diferença de
+≈ 0,56 não tem causa conhecida (o contador real é a referência; as "Est. Credits Used" por resposta subestimam).
+
 ## Erros e ocorrências
 
 | # | Data | Etapa | Tipo | O que aconteceu | Causa | Correção / situação |

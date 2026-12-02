@@ -23,7 +23,7 @@ variable "vpc_cidr" {
 variable "ec2_instance_type" {
   description = "Tipo da instância EC2 que roda o Moodle"
   type        = string
-  default     = "t3.medium"
+  default     = "t3.micro"
 }
 
 variable "ec2_public_key" {
@@ -32,8 +32,9 @@ variable "ec2_public_key" {
 }
 
 variable "ssh_allowed_cidr" {
-  description = "CIDR autorizado a acessar a porta 22 da EC2 (use o seu IP /32, nunca 0.0.0.0/0)"
+  description = "Seu IP no formato /32 para SSH na EC2. Vazio = sem regra SSH (validado no módulo networking)"
   type        = string
+  default     = ""
 }
 
 variable "db_name" {

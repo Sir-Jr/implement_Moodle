@@ -17,14 +17,14 @@ Implementar os recursos de rede do Moodle na AWS dentro de `terraform/modules/ne
   - Criar `aws_vpc.main` com `cidr_block = var.vpc_cidr`, `enable_dns_support = true`, `enable_dns_hostnames = true` e tag `Name = "moodle-challenge-vpc"`.
   - _Cobre: Req 1.1, 1.2, 1.3, 1.4, 2.3, 3.3_
 
-- [ ] 3. Implementar subnets públicas e privadas em `main.tf`
+- [x] 3. Implementar subnets públicas e privadas em `main.tf`
   - Criar `aws_subnet.public_a` (CIDR `cidrsubnet(var.vpc_cidr, 8, 1)` = `10.0.1.0/24`, AZ `names[0]`, `map_public_ip_on_launch = true`, tag `moodle-challenge-public-a`).
   - Criar `aws_subnet.public_b` (CIDR `cidrsubnet(var.vpc_cidr, 8, 2)` = `10.0.2.0/24`, AZ `names[1]`, `map_public_ip_on_launch = true`, tag `moodle-challenge-public-b`).
   - Criar `aws_subnet.private_a` (CIDR `cidrsubnet(var.vpc_cidr, 8, 101)` = `10.0.101.0/24`, AZ `names[0]`, `map_public_ip_on_launch` omitido/`false`, tag `moodle-challenge-private-a`).
   - Criar `aws_subnet.private_b` (CIDR `cidrsubnet(var.vpc_cidr, 8, 102)` = `10.0.102.0/24`, AZ `names[1]`, `map_public_ip_on_launch` omitido/`false`, tag `moodle-challenge-private-b`).
   - _Cobre: Req 2.1, 2.2, 2.3, 2.4, 2.5, 3.1, 3.2, 3.3, 3.4, 3.5_
 
-- [ ] 4. Implementar Internet Gateway, route tables e associações em `main.tf`
+- [x] 4. Implementar Internet Gateway, route tables e associações em `main.tf`
   - Criar `aws_internet_gateway.main` com `vpc_id = aws_vpc.main.id` e tag `moodle-challenge-igw`.
   - Criar `aws_route_table.public` com rota `0.0.0.0/0 → aws_internet_gateway.main.id` e tag `moodle-challenge-rt-public`.
   - Criar dois `aws_route_table_association` ligando `aws_route_table.public` às subnets `public_a` e `public_b`.
@@ -32,26 +32,26 @@ Implementar os recursos de rede do Moodle na AWS dentro de `terraform/modules/ne
   - Criar dois `aws_route_table_association` ligando `aws_route_table.private` às subnets `private_a` e `private_b`.
   - _Cobre: Req 4.1, 4.2, 5.1, 5.2, 5.3, 6.1, 6.2, 6.3, 6.4_
 
-- [ ] 5. Implementar Security Group da aplicação (`sg-app`) com HTTP e egress em `main.tf`
+- [x] 5. Implementar Security Group da aplicação (`sg-app`) com HTTP e egress em `main.tf`
   - Criar `aws_security_group.sg_app` com `name = "moodle-challenge-sg-app"`, `vpc_id = aws_vpc.main.id` e tag `Name`.
   - Adicionar bloco `ingress` para TCP/80 originado de `0.0.0.0/0`.
   - Adicionar bloco `egress` permitindo todo o tráfego de saída (protocolo `-1`, porta `0`, destino `0.0.0.0/0`).
   - _Cobre: Req 7.1, 7.2, 7.3_
 
-- [ ] 6. Implementar regra SSH condicional no `sg-app` via bloco `dynamic` em `main.tf`
+- [x] 6. Implementar regra SSH condicional no `sg-app` via bloco `dynamic` em `main.tf`
   - Adicionar bloco `dynamic "ingress"` ao recurso `aws_security_group.sg_app` já criado na tarefa anterior.
   - O `for_each` deve avaliar: `var.ssh_allowed_cidr != "" ? [var.ssh_allowed_cidr] : []`.
   - O bloco `content` deve configurar `from_port = 22`, `to_port = 22`, `protocol = "tcp"`, `cidr_blocks = [ingress.value]` e `description = "SSH administrativo"`.
   - Conferir no plan da raiz (E6) que, com `ssh_allowed_cidr = ""`, nenhuma regra SSH aparece.
   - _Cobre: Req 8.1, 8.2_
 
-- [ ] 7. Implementar Security Group do banco de dados (`sg-db`) em `main.tf`
+- [x] 7. Implementar Security Group do banco de dados (`sg-db`) em `main.tf`
   - Criar `aws_security_group.sg_db` com `name = "moodle-challenge-sg-db"`, `vpc_id = aws_vpc.main.id` e tag `Name`.
   - Adicionar bloco `ingress` para TCP/5432 com `security_groups = [aws_security_group.sg_app.id]` (sem `cidr_blocks`).
   - Declarar `egress = []` (attribute-as-blocks), com comentário explicando que garante zero egress também contra drift.
   - _Cobre: Req 9.1, 9.2, 9.3, 10.1_
 
-- [ ] 8. Implementar outputs em `outputs.tf`, validar e formatar
+- [x] 8. Implementar outputs em `outputs.tf`, validar e formatar
   - Preencher `outputs.tf` com os cinco outputs: `vpc_id`, `public_subnet_ids` (lista com dois elementos), `private_subnet_ids` (lista com dois elementos), `ec2_security_group_id` e `rds_security_group_id`.
   - Adicionar `description` descritiva em cada output.
   - Descomentar o bloco `module "networking"` em `terraform/main.tf`, para o módulo aparecer no plan da raiz.
