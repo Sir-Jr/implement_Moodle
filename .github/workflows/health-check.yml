@@ -10,19 +10,33 @@ on:
         required: true
         default: "http://localhost:8080"
 
+# Menor privilégio: o job só lê o código.
+permissions:
+  contents: read
+
 jobs:
   health-check:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
       # Faz checkout do repositório para que o script esteja disponível no runner
       - name: Checkout do repositório
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       # Garante permissão de execução no script de health check antes de invocá-lo
       - name: Tornar o script de health check executável
         run: chmod +x scripts/health-check.sh
 
-      # Executa o health check apontando para a URL informada via input do workflow
+      # Executa o health check apontando para a URL informada via input do workflow.
+      # O input entra por variável de ambiente (não por ${{ }} dentro do run:), o que impede
+      # injeção de comandos, e é validado como URL http(s) antes de ser usado.
       - name: Executar health check na URL fornecida
-        run: scripts/health-check.sh "${{ github.event.inputs.moodle_url }}"
+        env:
+          MOODLE_URL: ${{ github.event.inputs.moodle_url }}
+        run: |
+          if ! printf '%s' "$MOODLE_URL" | grep -Eq '^https?://[A-Za-z0-9.-]+(:[0-9]+)?(/[A-Za-z0-9._~/-]*)?$'; then
+            echo "moodle_url inválida: use http(s)://host[:porta][/caminho]"
+            exit 1
+          fi
+          scripts/health-check.sh "$MOODLE_URL"
