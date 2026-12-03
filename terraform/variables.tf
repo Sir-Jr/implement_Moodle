@@ -14,6 +14,23 @@ variable "project_name" {
   default     = "moodle-challenge"
 }
 
+variable "owner" {
+  description = "Responsável pelos recursos (tag Owner)"
+  type        = string
+  default     = "sirlande-martins-6325269"
+}
+
+variable "environment" {
+  description = "Ambiente (tag Environment)"
+  type        = string
+  default     = "lab"
+
+  validation {
+    condition     = contains(["lab", "dev", "prod"], var.environment)
+    error_message = "environment deve ser lab, dev ou prod."
+  }
+}
+
 variable "vpc_cidr" {
   description = "Bloco CIDR da VPC"
   type        = string
@@ -90,18 +107,35 @@ variable "repo_url" {
   description = "Repositório público que a EC2 clona (fork do desafio)"
   type        = string
   default     = "https://github.com/Sir-Jr/implement_Moodle.git"
+
+  # O valor é interpolado no user_data.sh: só aceita uma URL HTTPS do GitHub, sem aspas nem $.
+  validation {
+    condition     = can(regex("^https://github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+\\.git$", var.repo_url))
+    error_message = "repo_url deve ser https://github.com/<dono>/<repositorio>.git."
+  }
 }
 
 variable "repo_ref" {
   description = "Branch ou tag que a EC2 clona. Até o merge na main, use a branch da feature (a main não tem o docker-compose.aws.yml)"
   type        = string
   default     = "main"
+
+  # Interpolado no user_data.sh: o Git aceita aspas, $ e ; em nomes de branch, o que viraria comando no boot.
+  validation {
+    condition     = can(regex("^[A-Za-z0-9][A-Za-z0-9._/-]{0,99}$", var.repo_ref))
+    error_message = "repo_ref aceita só letras, números e . _ / - (até 100 caracteres)."
+  }
 }
 
 variable "compose_version" {
   description = "Versão do plugin Docker Compose v2 instalada na EC2"
   type        = string
   default     = "2.29.7"
+
+  validation {
+    condition     = can(regex("^[0-9]+\\.[0-9]+\\.[0-9]+$", var.compose_version))
+    error_message = "compose_version deve ser uma versão X.Y.Z (ex.: 2.29.7)."
+  }
 }
 
 variable "moodle_admin_user" {
