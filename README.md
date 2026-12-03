@@ -73,7 +73,7 @@ cp .env.example .env
 
 # 2. Suba o PostgreSQL e o Moodle
 docker compose up -d --build
-docker compose ps                     # db "healthy" e moodle "Up", porta 8080->80
+docker compose ps                     # db e moodle "healthy", porta 127.0.0.1:8080->80
 
 # 3. Instale o Moodle (a imagem não gera o config.php sozinha). Opção A — linha de comando,
 #    o mesmo método usado na EC2; as senhas vêm do ambiente do contêiner (.env):
@@ -89,6 +89,7 @@ docker compose exec -u www-data moodle sh -c 'php /var/www/html/admin/cli/instal
 # 4. Acesse http://localhost:8080 e entre como o usuário MOODLE_USERNAME do .env
 ```
 
+A porta é publicada só em `127.0.0.1` (o Moodle local não fica exposto à rede) e o Dockerfile tem `HEALTHCHECK`.
 Volumes nomeados: `db_data` (PostgreSQL), `moodle_code` (código em `/var/www/html`) e `moodle_data`
 (arquivos em `/var/moodledata`). Os dados persistem a `docker compose restart`; `docker compose down -v` apaga tudo.
 

@@ -466,7 +466,7 @@ Este módulo é IaC declarativo. A verificação usa só o que o projeto de fato
 | Verificação | Quando | O que confere | Requisitos |
 |---|---|---|---|
 | `terraform fmt -check -recursive terraform/` e `terraform validate` | antes de cada commit e no CI (`terraform-validate.yml`) | sintaxe HCL, referências, tipos | 1–11 (estrutura) |
-| `terraform plan` na raiz, com `ssh_allowed_cidr` preenchido (um `/32`) | `scripts/validar.sh terraform` e workflow `terraform-plan.yml` no PR | VPC, 4 subnets com os CIDRs esperados, IGW, 2 route tables, 4 associações, `sg-app` com 80 e 22, `sg-db` com 5432 do `sg-app` e sem egress, nenhum `aws_iam_*` | 1–11 |
+| `terraform plan` na raiz, com `ssh_allowed_cidr` preenchido (um `/32`) | `terraform plan` local e workflow `terraform-plan.yml` (PR, push em `feature/**` e manual) | VPC, 4 subnets com os CIDRs esperados, IGW, 2 route tables, 4 associações, `sg-app` com 80 e 22, `sg-db` com 5432 do `sg-app` e sem egress, nenhum `aws_iam_*` | 1–11 |
 | `terraform plan -var="ssh_allowed_cidr=0.0.0.0/0"` na raiz | uma vez, como evidência | o plan falha na `validation` e nada é criado | 8.3 |
 | revisão do plan | parecer da revisão antes de qualquer `apply` | regras de SG e ausência de rota de saída na RT privada | 6, 7, 8, 9 |
 | `terraform apply` + health-check (opcional) | sessão do Learner Lab, seguida de `destroy` | Moodle responde no DNS público; o RDS não é alcançável de fora | ponta a ponta |
@@ -476,7 +476,8 @@ Fora do escopo (evolução): testes de política sobre `terraform show -json` co
 ## Ajustes manuais após a geração pelo Kiro
 
 Esta Spec foi gerada pelo Kiro IDE (agente Spec, fluxo requirements-first) e revisada antes da implementação. Ajustes
-feitos manualmente em 02/12/2026, com o motivo:
+feitos manualmente em 02/12/2026, com o motivo (os 12 itens do parecer V02 foram consolidados nas linhas 1–9; as linhas
+10 e 11 vêm dos pareceres V03 e V04):
 
 | # | Onde | O que o Kiro gerou | Ajuste | Motivo |
 |:-:|---|---|---|---|
@@ -490,5 +491,6 @@ feitos manualmente em 02/12/2026, com o motivo:
 | 8 | tarefas 1, 6, 8 | rastreabilidade e comandos imprecisos | cobertura corrigida; `init -backend=false`; módulo instanciado na raiz | o plan só mostra o módulo se a raiz o instanciar |
 | 9 | diagrama, nomes | SGs desenhados dentro das subnets; nomes literais | EC2/RDS nas subnets certas; nomes com `var.project_name` | SG é recurso da VPC; a 1b é reserva; `project_name` existia sem uso |
 | 10 | Req 8.3 | (ajuste 2 dizia "antes de qualquer chamada à API") | "o plan falha e nenhum recurso é criado" | o plan de recusa real (parecer V03) leu data sources antes do erro; a garantia verdadeira é que nada é criado |
+| 11 | Testing Strategy; tarefa 8 | `scripts/validar.sh` (citado no plano do projeto, nunca criado); "cinco outputs" | plan local + workflow; o módulo tem **seis** outputs | o 6º output, `availability_zones`, foi acrescentado na E4 para fixar o RDS na mesma AZ da EC2 (parecer V04) |
 
 Detalhes e pareceres: `docs/processo/relatorio-kiro.md` e `docs/processo/pareceres/V02.md`.

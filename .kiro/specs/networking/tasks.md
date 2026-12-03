@@ -52,7 +52,7 @@ Implementar os recursos de rede do Moodle na AWS dentro de `terraform/modules/ne
   - _Cobre: Req 9.1, 9.2, 9.3, 10.1_
 
 - [x] 8. Implementar outputs em `outputs.tf`, validar e formatar
-  - Preencher `outputs.tf` com os cinco outputs: `vpc_id`, `public_subnet_ids` (lista com dois elementos), `private_subnet_ids` (lista com dois elementos), `ec2_security_group_id` e `rds_security_group_id`.
+  - Preencher `outputs.tf` com os cinco outputs (um sexto, `availability_zones`, foi acrescentado na E4 — ver ajuste manual nº 11): `vpc_id`, `public_subnet_ids` (lista com dois elementos), `private_subnet_ids` (lista com dois elementos), `ec2_security_group_id` e `rds_security_group_id`.
   - Adicionar `description` descritiva em cada output.
   - Descomentar o bloco `module "networking"` em `terraform/main.tf`, para o módulo aparecer no plan da raiz.
   - Em `terraform/modules/networking/`: `terraform init -backend=false && terraform validate`; na raiz do repositório: `terraform fmt -check -recursive terraform/`.

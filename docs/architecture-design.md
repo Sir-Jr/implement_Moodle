@@ -1,7 +1,7 @@
 # Design de Arquitetura — Moodle na AWS (Learner Lab)
 
 > **Autoria:** Sirlande Martins (RA 6325269) · **Disciplina:** DevOps 2026.2 — UniFAAT
-> **Versão:** 1.5 (E8) · **Data:** 02/12/2026 · **Região:** `us-east-1`
+> **Versão:** 1.6 (E11) · **Data:** 02/12/2026 · **Região:** `us-east-1`
 >
 > Este documento é o **contrato da solução**: o código Terraform implementa o que está aqui, a Spec do
 > Kiro (`.kiro/specs/networking/`) parte daqui, e a revisão confere o código contra ele. Mudou o código,
@@ -89,11 +89,11 @@ Cada linha é um registro de decisão resumido (contexto → escolha → consequ
 | Plano de endereçamento | VPC `10.0.0.0/16`; públicas `10.0.1.0/24`, `10.0.2.0/24`; privadas `10.0.101.0/24`, `10.0.102.0/24` | O terceiro octeto indica o tipo (1–99 público, 101+ privado), o que facilita ler logs e regras. Cada /24 tem 251 IPs úteis, com espaço para crescer. |
 | Saída das subnets privadas | Sem NAT Gateway | O RDS não precisa de Internet (os patches são da AWS). Um NAT custaria cerca de US$ 33/mês e abriria uma saída que não é usada. |
 | Acesso IAM na EC2 | `iam_instance_profile = "LabInstanceProfile"` | O Learner Lab bloqueia a criação de IAM (deny explícito na role `voclabs`). O perfil pré-existente dá à EC2 as permissões da `LabRole` sem nenhum recurso IAM no código. |
-| Acesso administrativo | SSH **condicional**: a regra da porta 22 só existe se `ssh_allowed_cidr` for informado (um `/32`) | Atende ao enunciado (22 restrito ao IP) sem deixar a porta aberta por padrão. Sem SSH, o acesso administrativo seria pelo Session Manager, **se** a `LabRole` permitir (a confirmar no `apply`, E7). O `plan` de evidência roda com `ssh_allowed_cidr` preenchido, para a regra 22 exigida pelo enunciado aparecer. |
+| Acesso administrativo | SSH **condicional**: a regra da porta 22 só existe se `ssh_allowed_cidr` for informado (um `/32`) | Atende ao enunciado (22 restrito ao IP) sem deixar a porta aberta por padrão. Sem SSH, o acesso administrativo seria pelo Session Manager, **se** a `LabRole` permitir (não testado: no apply de 02/12 o boot foi acompanhado pelo log do sistema e pelo HTTP, sem acesso à instância). O `plan` de evidência roda com `ssh_allowed_cidr` preenchido, para a regra 22 exigida pelo enunciado aparecer. |
 | Implantação do Moodle | `user_data.sh` via `templatefile`: Docker + Compose v2 → `git clone` do fork → `.env` gerado → `docker build` + `docker compose -f docker-compose.aws.yml up -d --no-build` → instalação CLI | Usa o mesmo Dockerfile do ambiente local (paridade). Um compose próprio para a AWS sobe só o serviço `moodle`. A instalação CLI é necessária porque a imagem não lê as variáveis `MOODLE_DATABASE_*` (não há script de entrada que gere o `config.php`). |
-| Credenciais | Variáveis `sensitive = true`; valores em `terraform.tfvars` (ignorado) ou `TF_VAR_*`; no CI, secrets do GitHub | Nenhuma senha no código nem em commit. Ver [Segurança](#segurança) para o risco residual do `user_data`. |
+| Credenciais | Variáveis `sensitive = true`; valores em `terraform.tfvars` (ignorado) ou `TF_VAR_*`; no CI, só as 3 credenciais do Lab são secrets e as senhas do plan são geradas e mascaradas no próprio job | Nenhuma senha no código nem em commit. Ver [Segurança](#segurança) para o risco residual do `user_data`. |
 | Estado do Terraform | Local, ignorado pelo Git | O enunciado não pede backend remoto, e o SCP do Learner Lab bloqueia `GetBucketObjectLockConfiguration`, o que quebrou o refresh de bucket S3 na Aula 05. Backend S3 + DynamoDB fica como evolução. |
-| Workflow de plan | `pull_request` + `workflow_dispatch`, com o plan publicado como comentário na PR | O enunciado pede execução a cada PR; o template sugere dispatch manual. Os dois gatilhos atendem aos dois. |
+| Workflow de plan | `pull_request` (com o plan comentado na PR) + `push` em `feature/**` + `workflow_dispatch` | O enunciado pede execução a cada PR; o template sugere dispatch manual; o push em `feature/**` valida o plan durante o desenvolvimento sem abrir PR. |
 | Tags | `default_tags` no provider: `Project`, `Owner`, `Environment`, `ManagedBy`, `DataClassification` | Governança: todo recurso fica rastreável a um projeto e a uma classificação de dados, sem repetir tags em cada bloco. |
 
 ## Componentes
@@ -215,8 +215,8 @@ Por ser ambiente de laboratório: `skip_final_snapshot = true`, `deletion_protec
 `rds.force_ssl = 1`: o RDS recusa conexões sem TLS. O Moodle conecta pelo `libpq`, cujo `sslmode` padrão (`prefer`)
 negocia TLS sozinho quando o servidor oferece; além disso, o `.env` da EC2 define `PGSSLMODE=require`, então o cliente
 também exige cifragem e a intenção fica explícita no código.
-O backup de 1 dia e o parameter group só são confirmados no `apply` (o `plan` não consulta as restrições do Learner
-Lab); se o Lab recusar algum deles, o ajuste e o motivo entram no histórico deste documento.
+O backup de 1 dia e o parameter group dependiam das restrições do Learner Lab, que o `plan` não consulta: **ambos foram
+aceitos no `apply` de 02/12/2026** (18 recursos criados, Moodle instalado no RDS com SSL obrigatório).
 
 **Validação das credenciais na raiz.** As variáveis `db_name`, `db_username` e `db_password` têm `validation` com as
 regras do RDS (nome e usuário começando por letra, só letras, números e `_`; usuário diferente de `rdsadmin`; senha de
@@ -239,7 +239,8 @@ variável tem `validation` que **recusa `0.0.0.0/0`**.
 **Credenciais.** Usuário e senha do banco são variáveis `sensitive = true`, sem valor padrão; os valores ficam em
 `terraform.tfvars` ou `TF_VAR_*`, ambos fora do Git (`.gitignore` cobre `*.tfvars`, `.env`, `*.tfstate*` e
 `.terraform/`). No GitHub Actions, as credenciais do Learner Lab (`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`,
-`AWS_SESSION_TOKEN`) e a senha do banco ficam em **Secrets**; o workflow tem permissões mínimas (`contents: read`,
+`AWS_SESSION_TOKEN`) ficam em **Secrets**; as senhas do banco e do admin não são secrets: o workflow gera valores aleatórios
+descartáveis para o plan e os mascara no log. O workflow tem permissões mínimas (`contents: read`,
 `pull-requests: write`). Como verificação local da autoria (fora do repositório), um hook de pre-commit procura chaves, tokens, números de conta e
 senhas antes de cada commit; no repositório, o `pytest` confere o `.gitignore` e a ausência de credenciais no Compose.
 
@@ -259,6 +260,29 @@ obrigatório impede que uma falha de SSRF no PHP leia as credenciais temporária
 | Senhas no argv do `php install.php` | o `install.php` só recebe as credenciais por parâmetro | janela de minutos no primeiro boot, instância de uso único, sem outros usuários locais | instalação a partir de um `config.php` gerado com as credenciais lidas do Secrets Manager |
 | Chaves temporárias do Lab em secrets do GitHub | a prova exige `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` e `AWS_SESSION_TOKEN` no workflow | credenciais de ~4 h, repositório com um único autor, `permissions` mínimas e actions fixadas por SHA no workflow | **OIDC**: o GitHub emite um token de identidade do workflow e a AWS o troca por credenciais de minutos para uma role só de leitura (plan); nenhuma chave guardada no GitHub. Não aplicado: o Lab bloqueia criar o OIDC provider e a role |
 | Porta 80 aberta ao mundo | requisito funcional (site público) | só o Apache escuta; o SSH fica fechado por padrão | WAF na frente do ALB |
+
+### Varredura de segurança (Trivy)
+
+Além da revisão manual, a configuração foi varrida com o **Trivy** (`trivy config`, 02/12/2026). Nenhum alerta foi
+ignorado em silêncio: cada um tem uma decisão.
+
+| Regra | Onde | Alerta | Decisão |
+|---|---|---|---|
+| DS-0026 (baixa) | Dockerfile | sem `HEALTHCHECK` | **corrigido**: `HEALTHCHECK` em `/login/index.php` (contêiner local fica "healthy") |
+| DS-0002 (alta) | Dockerfile | o processo principal roda como root | **evolução**: o Apache precisa abrir a porta 80 como root e baixa para `www-data` nos workers; rodar tudo sem root exige trocar a porta interna e ajustar compose, SG e `user_data` |
+| AWS-0104 (crítica) | `sg-app` | saída irrestrita | **planejado**: restringir a 80, 443 e 5432 (só para o `sg-db`) e validar num novo `apply` (09/12), porque o boot depende de `dnf`, GitHub e Docker Hub |
+| AWS-0164 (alta, 2×) | subnets públicas | atribuem IP público | **aceito por design**: a EC2 pública é requisito do desafio; a 2ª subnet pública é reserva para um ALB |
+| AWS-0077 (média) | RDS | backup de só 1 dia | **escolha de laboratório**: em produção, 7 dias ou mais |
+| AWS-0177 (média) | RDS | sem proteção contra exclusão | **escolha de laboratório**: o `destroy` precisa funcionar no fim da sessão; em produção, `deletion_protection = true` |
+| AWS-0176 (média) | RDS | sem autenticação IAM | **limitação do Lab**: exige roles IAM, bloqueadas no Learner Lab |
+| AWS-0133 (baixa) | RDS | sem Performance Insights | **evolução** |
+| AWS-0178 (média) | VPC | sem VPC Flow Logs | **evolução** (destino S3 ou CloudWatch, com custo) |
+
+A revisão manual encontrou e corrigiu outros quatro pontos: `validation` em `repo_ref`, `repo_url` e `compose_version`
+(interpolados no `user_data.sh`, um nome de branch com `";comando;"` viraria comando no boot); o input do
+`health-check.yml` passa por variável de ambiente e é validado como URL (antes ia direto ao `run:`); as actions de
+todos os workflows e a imagem do hadolint estão fixadas por SHA/digest; o compose local publica a porta só em
+`127.0.0.1`.
 
 ## Escalabilidade
 
@@ -325,7 +349,8 @@ consumiria mais do orçamento do que todo o resto junto.
 
 > Referência de preços: [AWS Pricing Calculator](https://calculator.aws/) e as páginas de preço do EC2 e do RDS
 > (`us-east-1`). Os valores unitários acima são os preços públicos On-Demand; o consumo real é acompanhado no painel
-> do Learner Lab ("Used $ of $50").
+> do Learner Lab ("Used $ of $50"). A estimativa usa os valores conhecidos do Learner Lab, como o enunciado permite; por
+> decisão registrada (D06 em `docs/processo/relatorio-claude.md`), não foi gerado link compartilhável da calculadora.
 
 ---
 
@@ -354,7 +379,7 @@ acesso. Pela LGPD (Lei 13.709/2018), notas e histórico acadêmico exigem cuidad
 | EC2 `t3.micro` + `LabInstanceProfile` + `user_data.sh` | `modules/compute` | `plan`; `bash -n`; health-check após o `apply` |
 | Outputs `public_ip`, `public_dns` | `modules/compute/outputs.tf` | `terraform output` |
 | RDS PG 15 privado, subnet group 2 AZs, credenciais por variável | `modules/database` | `plan` + varredura de segredos antes do commit |
-| `fmt`, `validate`, `plan` sem erros | raiz `terraform/` | `scripts/validar.sh terraform` + workflow `terraform-plan.yml` |
+| `fmt`, `validate`, `plan` sem erros | raiz `terraform/` | `terraform fmt -check`, `validate` e `plan` locais + workflow `terraform-plan.yml` (runs verdes no Actions) |
 | `.gitignore` e nenhuma credencial | raiz | `pytest` (`test_gitignore_patterns.py`, `test_compose_no_hardcoded_creds.py`) |
 
 ## Histórico de versões
@@ -367,3 +392,4 @@ acesso. Pela LGPD (Lei 13.709/2018), notas e histórico acadêmico exigem cuidad
 | 1.3 | 02/12/2026 | E5: passos reais do `user_data.sh` (Compose com SHA-256, build + `--no-build`, verificação final), validação das senhas para o `.env`, output `moodle_url`, risco do binário baixado |
 | 1.4 | 02/12/2026 | Ajustes do parecer V03: `PGSSLMODE=require`, `--chmod=2770`, verificação final com `Host` e HTTP 200, volumes renomeados, limitação do `wwwroot` entre sessões do Lab, risco das senhas no argv |
 | 1.5 | 02/12/2026 | E8: workflow `terraform-plan.yml`; OIDC documentado como evolução e risco residual dos secrets |
+| 1.6 | 02/12/2026 | E11 (parecer V04 e revisão de segurança): tags de governança no código, secrets do CI descritos corretamente, gatilho de push, resultados do apply, seção "Varredura de segurança (Trivy)", D06 citada no custo |

@@ -21,11 +21,11 @@ Arquivo `.kiro/steering/projeto.md` (fica fora do Git; só `.kiro/specs/` é ver
 
 | ID | Etapa | Modo | Objetivo | Estado |
 |---|:-:|---|---|---|
-| K01 | E2 | Spec | Spec do módulo `networking` a partir da arquitetura (D02) | **pronto para colar** |
-| K02 | E3 | Spec → Start task | executar a **tarefa 2** da Spec (VPC + data source de AZs), modelo Haiku 4.5 | **pronto** |
+| K01 | E2 | Spec | Spec do módulo `networking` a partir da arquitetura (D02) | **executado** |
+| K02 | E3 | Spec → Start task | executar a **tarefa 2** da Spec (VPC + data source de AZs), modelo Haiku 4.5 | **executado** (K02 → K02b → K02c) |
 | K05 | E9 | **Workflow → recipe `investigate`** | diagnóstico read-only do Docker local (por que o Moodle local não conecta sozinho ao PostgreSQL), modelo Auto | **executado** |
-| K03 | E6/E10 | Vibe | execução oficial única: `scripts/validar.sh tudo` (Docker, pytest, fmt, validate, plan), Haiku 4.5 | a escrever |
-| K04 | E9 | Bug Fix (agente) | investigar e corrigir os volumes trocados no `docker/docker-compose.yml` local (achado do V03, item 9), modelo Auto | **pronto** |
+| K03 | E6/E10 | Vibe | execução oficial única: `scripts/validar.sh tudo` (Docker, pytest, fmt, validate, plan), Haiku 4.5 | **não executado** (D12): as execuções oficiais foram feitas no terminal de Sirlande e no GitHub Actions |
+| K04 | E9 | Bug Fix (agente) | investigar e corrigir os volumes trocados no `docker/docker-compose.yml` local (achado do V03, item 9), modelo Auto | **executado** |
 
 ## K04 — Kiro Workflow: Bug Fix nos volumes do compose local (E9)
 
@@ -97,7 +97,7 @@ da Spec (as três abas) — serve de evidência extra do Entregável 5.
 
 | ID | Data | Resultado | Erros | Ajustes manuais e por quê |
 |---|---|---|---|---|
-| K01 | 02/12 | Spec `networking` gerada: requirements (11 requisitos EARS), design (~27 KB), tasks (8, nenhuma executada). Modelo Auto, agente Spec → Build a Feature → Requirements. Créditos: 0,15 → 9,5 (≈ 9,35) | nenhum na execução; 4 erros técnicos no conteúdo (egress padrão atribuído ao Terraform, `revoke_rules_on_delete` mal justificado, validation que aceitava `/0`, "`validate` avalia a validation") | 12 ajustes manuais (V02), listados em "Ajustes manuais" no `design.md` |
+| K01 | 02/12 | Spec `networking` gerada: requirements (11 requisitos EARS), design (~27 KB), tasks (8, nenhuma executada). Modelo Auto, agente Spec → Build a Feature → Requirements. Créditos: 0,15 → 9,5 (≈ 9,35) | nenhum na execução; 4 erros técnicos no conteúdo (egress padrão atribuído ao Terraform, `revoke_rules_on_delete` mal justificado, validation que aceitava `/0`, "`validate` avalia a validation") | 12 itens do V02, consolidados nas linhas 1–9 de "Ajustes manuais" no `design.md` |
 | K02 | 02/12 | nenhuma alteração gravada em `networking/main.tf`; créditos 9,50 → 9,67 (0,17) | o Kiro só leu `tasks.md` e `main.tf` e **exibiu** o diff (0,16 crédito); nada foi gravado — causa: prompt ambíguo do Claude (O19) | substituído pelo K02b |
 | K02b | 02/12 | o Kiro gerou o `main.tf` da tarefa 2 (com `${var.project_name}-vpc`), mas **não gravou**: "não possuo ferramenta de escrita compatível com Windows/WSL" (0,19 crédito) | limitação de ferramenta (O20) | substituído pelo K02c |
 | K02c | 02/12 | modelo **Auto**; texto de Sirlande: "tente fazer novamente, se a limitação persistir eu mesmo faço." → "main.tf gravado com sucesso" (3 tool calls, 0,41 crédito) | arquivo com BOM e sem quebra final (O21) | `terraform fmt` + quebra de linha final; código igual ao do Kiro. Tarefa 2 marcada `[x]` |

@@ -51,7 +51,7 @@ with Diagram(
     perfil = IAM("LabInstanceProfile\n(pré-existente)")
 
     usuarios >> Edge(label="HTTP :80", color="darkgreen") >> igw
-    igw >> Edge(label="HTTP :80", color="darkgreen") >> ec2
+    igw >> Edge(color="darkgreen") >> ec2
     ec2 - Edge(style="dotted") - moodle
     moodle >> Edge(label="PostgreSQL :5432", color="firebrick") >> rds
     perfil >> Edge(style="dashed", label="perfil da instância") >> ec2

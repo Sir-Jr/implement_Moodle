@@ -12,7 +12,7 @@
 |---|---|---|---|
 | Arquiteto e autor | Claude (sessão principal) | escreve código, `architecture-design.md`, scripts de validação, prompts do Kiro; roda testes de desenvolvimento; avalia e aprova cada etapa | não commita sem OK de Sirlande; não roda `terraform apply` sem parecer da revisora |
 | Revisor | Agente revisor (Claude, em segundo plano, só leitura) | emite parecer `Vnn.md` via `pareceres.sh` em cada etapa | não edita o repositório, não commita, não roda terraform/docker |
-| Executor oficial | Kiro | gera a Spec, executa o Kiro Workflow, roda as execuções oficiais (Docker, pytest, plan) que viram evidência | não escreve código fora de `.kiro/specs/`; não reformula a arquitetura |
+| Executor (previsto; ver D12) | Kiro | gera a Spec, executa o Kiro Workflow, roda as execuções oficiais (Docker, pytest, plan) que viram evidência | não escreve código fora de `.kiro/specs/`; não reformula a arquitetura |
 | Decisão | Sirlande | aprova cada etapa, faz as ações que só Sirlande pode fazer (Learner Lab, secrets, screenshots, Pricing Calculator) | — |
 
 O princípio de economia é: **o Claude pensa e escreve, o Kiro executa e evidencia**. Toda tarefa que o
@@ -115,3 +115,11 @@ o Claude implementa, que o Kiro usa como fonte da Spec e que a revisora usa para
 
 Regra: todo erro entra no relatório **na hora**, inclusive os meus, com causa e correção. Nenhum dado
 sensível (chaves, conta AWS, senhas, IP pessoal) entra em nenhum desses arquivos.
+
+## 8. Como o plano foi executado (atualização de 02/12/2026, D12)
+
+O Kiro fez o que a prova exige dele: a Spec do `networking` (K01), a tarefa 2 da Spec (K02c), um agente Bug Fix (K04) e
+o **Kiro Workflow `investigate`** (K05). A "execução oficial única" pelo Kiro (K03) **não foi feita**: o Docker local, o
+pytest e os `terraform fmt/validate/plan` foram executados no terminal de Sirlande (prints em `docs/img/evidencias/`) e
+no GitHub Actions. Motivo: a Spec custou 9,33 créditos, muito acima do previsto, e a prova não exige que essas execuções
+passem pelo Kiro. Gasto final do Kiro: 11,95 de 50 créditos.

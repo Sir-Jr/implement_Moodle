@@ -732,6 +732,87 @@ ok para o commit, o laboratorio acabou a sessão, se precisar iniciar novamente 
 (sem recursos ativos: tudo destruído na E7); as credenciais locais e os secrets do GitHub agora estão expirados — o
 `terraform-plan.yml` falhará até nova atualização (esperado).
 
+**Continuação da P59 (E11):** parecer V04 (conformidade) disparado na revisora. Revisão de segurança pelo Claude:
+(a) manual — `repo_ref`/`repo_url`/`compose_version` sem `validation` e interpolados no `user_data.sh` (injeção de
+comando no boot); `health-check.yml` com `${{ github.event.inputs.moodle_url }}` direto no `run:` (injeção de
+expressão); actions dos workflows do template e imagem `hadolint/hadolint` sem fixação por SHA/digest; compose local
+publicando `0.0.0.0:8080`. (b) **Trivy** `config` (imagem `aquasec/trivy`, só leitura): Dockerfile DS-0002 (HIGH, sem
+`USER` não root), DS-0026 (LOW, sem `HEALTHCHECK`); database AWS-0077, 0133, 0176, 0177; networking AWS-0104 (CRITICAL,
+egress irrestrito no `sg-app`), 2× AWS-0164 (HIGH, IP público nas subnets públicas), AWS-0178 (Flow Logs). Classificação
+em tabela única após o V04.
+
+### P60 — 02/12/2026
+
+```text
+aprovo todas, cite a D06 e deixe o B6 para 09/12
+```
+
+**O que foi feito (E11, 4 blocos):** (1) Terraform — `validation` em `repo_ref`, `repo_url`, `compose_version` (11 casos
+testados; as injeções `";curl…;"` e `$(id)` são recusadas) e `default_tags` de governança com `owner`/`environment`;
+(2) workflows — `health-check.yml` com input por `env` + validação de URL (6 casos), `permissions` e timeout; actions de
+todos os workflows fixadas por SHA; hadolint fixado por digest (2.15.1); (3) Docker — compose local em
+`127.0.0.1:8080`, `HEALTHCHECK` em notação JSON (1ª versão em shell form reprovada pelo hadolint DL3025, corrigida),
+contêiner "healthy", login HTTP 200 com dados preservados; (4) documentação — `architecture-design.md` v1.6 (itens
+A2–A6, A12, seção "Varredura de segurança (Trivy)"), Spec (ajuste manual nº 11), relatório do Kiro e plano (D12),
+diagrama sem o rótulo solto, README. V04 respondido e fechado. Verificação: fmt, validate, pytest 65, actionlint,
+hadolint, checar.sh limpos.
+
+### P61 — 02/12/2026
+
+```text
+[Image #37], onde é o print dois [Image #38]?
+```
+
+(Image #37: terminal — `terraform fmt -check -recursive && terraform validate` → "Success! The configuration is
+valid." e `exit=0`. Image #38: run do Actions, job "Terraform Plan" — "Set up job" baixando as 4 actions pelo SHA e o
+início do step "Terraform Plan".)
+
+**O que foi feito:** prints salvos como `e11-terraform-fmt-validate.png` e `e11-actions-plan-actions-por-sha.png`;
+orientei usar "Search logs" com `Plan:` para chegar à linha final do plan.
+
+### P62 — 02/12/2026
+
+```text
+[Image #39] aqui?
+```
+
+(Image #39: run 46962796938, job "Terraform Plan" com a busca "plan" parada no "Set up job"; o step "Terraform Plan"
+fechado; "Annotations: 1 warning".)
+
+**O que foi feito:** orientei abrir o step e buscar `Plan:` (ou usar o Summary).
+
+### P63 — 02/12/2026
+
+```text
+[Image #40]
+```
+
+(Image #40: step "Terraform Plan" aberto com a linha 571 `Plan: 18 to add, 0 to change, 0 to destroy.` destacada e os
+6 outputs.)
+
+**O que foi feito:** print salvo como `e11-actions-terraform-plan.png` (item 1 do V04 concluído). Annotation do run lida
+pela API: aviso de depreciação do Node.js 20 (O36).
+
+### P64 — 02/12/2026
+
+```text
+o workflow permanece assim está tudo ok? [Image #41]
+```
+
+(Image #41: aba Actions — mais recentes de cada workflow verdes (Docker Lint #3, Terraform Validate #2, Terraform Plan
+#2); ❌ só nos runs antigos Docker Lint #1 e Terraform Validate #1.)
+
+**O que foi feito:** confirmei (o que vale é o run mais recente de cada workflow; os ❌ são o "antes" de O31/O32;
+Health Check agendado para 09/12) e recomendei commits locais com push em 09/12 (D14).
+
+### P65 — 02/12/2026
+
+```text
+aprovo os commits locais
+```
+
+**O que foi feito:** 4 commits locais da E11; **sem push** até 09/12 (D14).
+
 ## Erros e ocorrências
 
 | # | Data | Etapa | Tipo | O que aconteceu | Causa | Correção / situação |
@@ -770,6 +851,8 @@ ok para o commit, o laboratorio acabou a sessão, se precisar iniciar novamente 
 | O32 | 02/12 | E8 | defeito do template | o `docker-lint.yml` (hadolint) reprovava o `docker/Dockerfile` do template: DL3008 (apt sem versão fixada) e 2× DL3059 (RUNs consecutivos); o hadolint reprova até em nível info | Dockerfile do template nunca tinha passado no lint (o workflow nunca tinha rodado no fork) | RUNs unificados; DL3008 ignorado só na linha do `apt-get`, com justificativa; hadolint local exit 0; build de verificação |
 | O33 | 02/12 | E9 | achado | após a correção do Kiro, o volume local antigo `docker_moodle_data` (que guardava o código) passaria a ser montado em `/var/moodledata`, misturando código e dados | renomeação de volumes nomeados sem migração | **resolvido** (P55): os 3 volumes antigos removidos com OK de Sirlande; ambiente local recriado do zero |
 | O34 | 02/12 | E9 | erro meu (premissa) | tratei o agente "Bug Fix" da tela New Session como o "Kiro Workflow `investigate`" do enunciado (P12); o Kiro tem um painel **Workflows** separado, desligado por padrão, com as recipes `feature-pipeline` e `investigate` | dedução pelo texto "investigate…" do agente, sem conferir os outros painéis | K04 mantido como uso real do Kiro (corrigiu um bug); evidência do Workflow refeita com a recipe `investigate` (K05). Custo do desvio: 0,52 crédito |
+| O35 | 02/12 | E11 | erro meu | o 1º `HEALTHCHECK` usava a forma shell (`CMD curl … \|\| exit 1`) e o hadolint reprovou (DL3025); e escrevi no comentário do docker-lint "v2.12.x", quando o digest é do hadolint 2.15.1 | não rodei o hadolint antes de propor; versão presumida | JSON (`["sh","-c","…"]`) e comentário corrigido; hadolint exit 0 conferido com `--version` |
+| O36 | 02/12 | E11 | aviso aceito | annotation do run: "Node.js 20 is deprecated… forced to run on Node.js 24" para checkout v4, configure-aws-credentials v4 e setup-terraform v3 | essas versões principais ainda declaram Node 20 | aceito: o job passa no Node 24 e o enunciado exige `configure-aws-credentials@v4`; atualizar as actions fica como evolução |
 
 ## Decisões
 
@@ -786,6 +869,9 @@ ok para o commit, o laboratorio acabou a sessão, se precisar iniciar novamente 
 | D09 | 02/12 | Avisar com antecedência sempre que um prompt do Kiro exigir outro modelo | Sirlande (P18) | controle do gasto de créditos |
 | D10 | 02/12 | E8 opção A: workflow com `pull_request` + `workflow_dispatch`; até 09/12 roda sem PR; no dia 09/12, com permissão, PR no fork para o comentário do plan | Sirlande (P37) | compatibilizar o enunciado com a regra D05 |
 | D11 | 02/12 | OIDC não aplicado; documentado como evolução e risco residual no `architecture-design.md` | Sirlande (P42), por recomendação do Claude (P41) | Learner Lab bloqueia IAM; o enunciado exige secrets com session token |
+| D12 | 02/12 | K03 (execução oficial pelo Kiro) não executado; execuções oficiais no terminal de Sirlande e no GitHub Actions | Sirlande (P60, ao aprovar o V04) | custo da Spec (9,33) e a prova não exige essas execuções pelo Kiro |
+| D13 | 02/12 | Recomendações A1–A14 e B1–B11 aprovadas; A12 resolvido citando a D06; B6 (egress do `sg-app`) adiado para 09/12 com apply de teste | Sirlande (P60) | — |
+| D14 | 02/12 | Commits da E11 ficam locais; push em 09/12 junto com os secrets renovados, para o plan rodar verde (e já com as tags novas) | Sirlande (P65) | evitar run vermelho por credenciais expiradas |
 
 ## Pareceres da revisora
 
@@ -794,3 +880,4 @@ ok para o commit, o laboratorio acabou a sessão, se precisar iniciar novamente 
 | V01 | E1 | APROVADO COM AJUSTES (0 bloqueia, 8 ajuste, 6 sugestão); 13 itens aplicados, 1 em parte | aceito (P08) |
 | V02 | E2 | APROVADO COM AJUSTES (0 bloqueia, 9 ajuste, 3 sugestão); 12 aplicados como ajuste manual na Spec | aceito (P19) |
 | V03 | E3–E6 | APROVADO COM AJUSTES, pode seguir para o apply (0 bloqueia, 4 ajuste, 6 sugestão); 10 aplicados | aceito (P32) |
+| V04 | E11 | APROVADO COM AJUSTES, nada bloqueia a entrega (0 bloqueia, 9 ajuste, 7 sugestão); 11 aplicados, 1 com Sirlande (prints), 4 agendados | aceito (P60) |
