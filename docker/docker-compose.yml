@@ -54,8 +54,9 @@ services:
         condition: service_healthy
 
     # TODO: Altere a porta do host (8080) caso ela já esteja em uso na sua máquina
+    # Publicada só em 127.0.0.1: o Moodle local não fica exposto à rede (Wi-Fi, LAN)
     ports:
-      - "8080:80"
+      - "127.0.0.1:8080:80"
 
     # Carrega as variáveis de ambiente a partir do .env (mesmo arquivo do serviço db)
     env_file:

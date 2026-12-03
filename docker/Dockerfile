@@ -158,5 +158,11 @@ RUN mkdir -p /var/moodledata \
 # -----------------------------------------------------------------------------
 # COPY apache-moodle.conf /etc/apache2/sites-available/000-default.conf
 
+# Health check do contêiner: o Apache e o PHP respondem em /login/index.php.
+# Antes da instalação (instalador) e quando o wwwroot é outro host, o Moodle responde com
+# redirecionamento (3xx), que o curl -f aceita; erro 5xx ou sem resposta marca "unhealthy".
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
+    CMD ["sh", "-c", "curl -fsS -o /dev/null http://localhost/login/index.php || exit 1"]
+
 # Porta exposta pelo contêiner (mapeada para 8080 no host via docker-compose.yml)
 EXPOSE 80
