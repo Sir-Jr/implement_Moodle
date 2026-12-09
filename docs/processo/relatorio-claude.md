@@ -1239,6 +1239,106 @@ sem passar pelo chat.
 apaguei o clone e a imagem de teste; os volumes `docker_*` de Sirlande ficaram intactos. Registrei o teste limpo no
 guia do README.
 
+### P108 — 09/12/2026
+
+```text
+li o guia, pode fazer o commit e o push
+```
+
+**O que foi feito:** os commits `80d7415` (guia de avaliação e os 2 prints do teste limpo) e `a2b9038` (relatório)
+foram enviados. Nenhum workflow rodou, porque a mudança foi só em documentação.
+
+### P109 — 09/12/2026
+
+```text
+o lab anterior continua válido, confira
+```
+
+**O que foi feito:** confirmei que as credenciais valiam às 00h41 e que a sessão do Lab expirava por volta de 03h20. Os
+secrets de 23h22 eram dessas mesmas credenciais. Descrevi a PR (só no fork, sem merge) e pedi o OK explícito.
+
+### P110 — 09/12/2026
+
+```text
+pode abrir a PR no fork
+```
+
+**O que foi feito:** abri a **PR #1** no fork (`feature/terraform-aws` → `main`, com `-R Sir-Jr/implement_Moodle`).
+Os três checks passaram: Terraform Plan, Validate Terraform e docker-lint. O plan foi publicado como comentário ("Plan:
+18 to add, 0 to change, 0 to destroy"). Conferi o comentário inteiro: nenhum número de conta, e as senhas aparecem como
+`(sensitive value)`.
+
+### P111 — 09/12/2026
+
+```text
+mande o endereço da página do print
+```
+
+**O que foi feito:** mandei o link direto para o comentário do plan.
+
+### P112 — 09/12/2026
+
+```text
+[Image #13], [Image #14]
+```
+
+(Image #13: fim do plan com "Plan: 18 to add…" e "All checks have passed". Image #14: comentário do `github-actions`
+"Terraform Plan — ✅ ok", com o início do plan.)
+
+**O que foi feito:** os dois prints foram salvos como `e12-pr-comentario-plan-fim.png` e
+`e12-pr-comentario-plan-inicio.png`. O rascunho do `entrega.md` foi escrito com os links pela tag `prova-p2-entrega`.
+
+### P113 — 09/12/2026
+
+```text
+o nome completo é Sirlande Martins de Oliveira Junior, me mande um visão geral resumida de obersevações e ferramenta de IA para eu ter uma base do contexto do nosso trabalho, em seguida vou fazer os textos
+```
+
+**O que foi feito:** corrigi o nome no rascunho e mandei uma base de fatos para as duas seções, sem escrever o texto.
+
+### P114 — 09/12/2026
+
+```text
+mantenha como planejado
+```
+
+**O que foi feito:** o título da PR da disciplina fica `[Prova P2] RA: 6325269 - Sirlande Martins`.
+
+### P115 — 09/12/2026
+
+```text
+essa avaliação tem alguma parte que pede reflexão? ou é essa etapa de agora?
+```
+
+**O que foi feito:** respondi que a parte prática não tem seção de reflexão; o texto pessoal está em Observações e em
+Ferramentas de IA. Lembrei a linha 11 do enunciado: a outra metade da nota é uma prova teórica escrita, sem consulta.
+
+### P116 — 09/12/2026
+
+```text
+monte o simulado depois que eu entregar a prova, vamos fazer rodadas de estudo de conceitos e das partes que mais valem ponto da prova, docker, terraform, arquitetura, etc. vou escrever os textos
+```
+
+**O que foi feito:** o simulado ficou agendado para depois da entrega e salvo na memória.
+
+### P117 — 09/12/2026
+
+Sirlande colou os textos das seções "Observações" e "Ferramentas de IA utilizadas", escritos por Sirlande. O texto
+literal, com as três correções da P118, é o que está no `entrega.md` (`entregas/provaSegundoBi/6325269/entrega.md` no
+fork da disciplina).
+
+**O que foi feito:** colei os textos sem alterar nada e apontei três afirmações que iam além dos registros.
+
+### P118 — 09/12/2026
+
+```text
+pode aplicar as três correções
+```
+
+**O que foi feito:** aplicadas as três correções: "12 ajustes que a revisão encontrou" (os itens vieram do V02);
+"health-check verde (no Actions, em 08/12)" (em 02/12 foi só o script local); "precisei prever swap" (o swap existe
+desde a E5, como prevenção).
+
 ## Erros e ocorrências
 
 | # | Data | Etapa | Tipo | O que aconteceu | Causa | Correção / situação |
