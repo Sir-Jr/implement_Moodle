@@ -1126,6 +1126,119 @@ pode remover os 5 prints redundantes, vai precisar do print do destroy?
 necessário: o enunciado não pede apply nem destroy, e a remoção está provada pela AWS CLI (registro acima).
 Corrigi uma afirmação minha (O40). V05 respondido e copiado para `docs/processo/pareceres/`, com o `V05-evidencias.md`.
 
+### P97 — 09/12/2026
+
+```text
+vamos fazer o que falta
+```
+
+**O que foi feito:** perguntei três coisas a Sirlande: como escrever o Guia de avaliação, se a PR no fork podia ser
+aberta e se o print do Docker devia ser refeito. As respostas: (1) escrever o guia sem as anotações de estudo; (2) **PR
+não**: "o professor já disse, se o PR ser aberto não tem como voltar atrás, essa etapa só pode ser realizada quando
+tudo estiver feito, correções realizadas e o ambiente deve estar reaplicável, tem que rodar na máquina do professor,
+por isso até recomendo fazer um git clone em uma pasta de teste e subir a prova inteira seguindo o passo a passo que
+vamos deixar para o professor rodar os comandos da nossa avaliação"; (3) refazer o print do Docker local. Escrevi a
+seção "Guia de avaliação (para o professor)" no README, no lugar da antiga seção "Avaliação": mapa dos entregáveis,
+verificação rápida sem AWS, verificação na AWS, pontos de atenção, divergências entre prova e template, defeitos do
+template e transparência.
+
+### P98 — 09/12/2026
+
+```text
+você tem permissão de abrir via terminal o docker
+```
+
+**O que foi feito:** abri o Docker Desktop pelo terminal (engine 29.5.3). Fiz o `git clone -b feature/terraform-aws`
+do fork numa pasta temporária (`0c62db8`) e rodei os passos 1 e 2 do guia: pytest com 65 passed; `terraform init
+-backend=false`, `fmt -check` e `validate` ok **sem credenciais AWS**.
+
+### P99 — 09/12/2026
+
+```text
+mande o endereço do fork dessa avalição do github, quero ver os commits lá
+```
+
+**O que foi feito:** enviei o link dos commits da branch `feature/terraform-aws`.
+
+### P100 — 09/12/2026
+
+```text
+está correto essa saída? [saída de "git remote -v": origin = Sir-Jr/implement_Moodle; upstream = AleTavares/implement_Moodle, fetch e push]
+```
+
+**O que foi feito:** confirmei que a configuração é a padrão de um fork. Recomendei desligar o push para o `upstream`
+(V05, item 6).
+
+### P101 — 09/12/2026
+
+```text
+pode rodar
+```
+
+**O que foi feito:** rodei `git remote set-url --push upstream DISABLED` (D21).
+
+### P102 — 09/12/2026
+
+```text
+[Image #10] não houve mais commits e push nesse fork?
+```
+
+(Image #10: página do fork na branch `main`: "3 commits ahead of AleTavares/implement_Moodle:main", 9 commits.)
+
+**O que foi feito:** expliquei que a imagem mostrava a `main`, e que o trabalho todo está na `feature/terraform-aws`
+(42 commits). Os 3 commits próprios da `main` são da Aula 11 e já estão contidos na feature.
+
+### P103 — 09/12/2026
+
+```text
+certo, muito bem, é bom manter uma branch com o estado original da prova e outra para implementações, para o contexto da prova, o merge na main é recomendado?
+```
+
+**O que foi feito:** o enunciado aceita "main ou nome da branch" (linha 235) e pede o plan como comentário na PR (linha
+131). Recomendei **não fazer o merge**: deixar a PR aberta só para o comentário, criar a tag `prova-p2-entrega` no
+commit final e fazer os links do `entrega.md` pela tag ou pelo hash. Implementações posteriores iriam numa branch nova.
+
+### P104 — 09/12/2026
+
+```text
+ok, sem merge, vamos seguir a recomendação da avalização.
+```
+
+**O que foi feito:** decisão D22. No clone limpo, o 1º `docker compose up` misturou o teste com o ambiente local
+(O42). Derrubei os contêineres sem `-v` e refiz o teste com `-p teste-limpo`: build ok, contêineres "healthy", porta
+`127.0.0.1:8080`, instalação pelo comando do README concluída em ~60 s e `health-check.sh` com exit 0.
+
+### P105 — 09/12/2026
+
+```text
+[Image #11]
+```
+
+(Image #11: `docker.exe compose -p teste-limpo ps` com os dois contêineres "healthy" e `127.0.0.1:8080->80/tcp`.)
+
+**O que foi feito:** salvo como `e11b-docker-compose-ps.png`.
+
+### P106 — 09/12/2026
+
+```text
+não precisa repetir na AWS, sigo sua recomendação, mande o comando grep novamente
+```
+
+**O que foi feito:** decisão D23. Mandei o `grep` da senha do `.env` do clone para Sirlande rodar no próprio terminal,
+sem passar pelo chat.
+
+### P107 — 09/12/2026
+
+```text
+[Image #12]
+```
+
+(Image #12: Dashboard "Welcome, Admin!" em `localhost:8080/my/`.)
+
+**O que foi feito:** salvo como `e11b-moodle-local-dashboard.png`. Rodei `down -v` só no projeto `teste-limpo`,
+apaguei o clone e a imagem de teste; os volumes `docker_*` de Sirlande ficaram intactos. Registrei o teste limpo no
+guia do README.
+
 ## Erros e ocorrências
 
 | # | Data | Etapa | Tipo | O que aconteceu | Causa | Correção / situação |
@@ -1171,6 +1284,7 @@ Corrigi uma afirmação minha (O40). V05 respondido e copiado para `docs/process
 | O39 | 08/12 | E11b | dado sensível | o 1º print do console do `sg-app` (P86) mostrava o número da conta no topo e no campo "Proprietário" | a tela inteira do console | print não salvo; refeito como recorte só da tabela de regras |
 | O40 | 08/12 | E11b | erro meu | disse que "o RDS e a EC2 já foram removidos" durante o `destroy`, quando o RDS ainda estava sendo apagado | li a ordem das linhas do log, não o estado | corrigido na resposta seguinte; destroy completo (23) conferido pela AWS CLI |
 | O41 | 08/12 | E11b | permissão | a revisora não conseguiu ler a pasta `entregas` nem o fork da disciplina (negado pela política do ambiente) | regra de não ler entregas de colegas | sem impacto: o enunciado e o modelo do `entrega.md` estão fora de `entregas` |
+| O42 | 09/12 | E11b | erro meu | no 1º `docker compose up` do clone limpo, o `COMPOSE_PROJECT_NAME=teste-limpo` foi ignorado: os contêineres saíram como `docker-*`, reaproveitaram os volumes `docker_*` do ambiente local de Sirlande e recriaram os contêineres dele, que estavam parados | o `docker.exe` é um programa do Windows e não recebe as variáveis de ambiente do WSL | contêineres derrubados **sem `-v`** (volumes e dados intactos); teste refeito com `-p teste-limpo` (argumento de linha de comando). O ambiente local volta com `docker compose up -d` na pasta original |
 
 ## Decisões
 
@@ -1196,6 +1310,10 @@ Corrigi uma afirmação minha (O40). V05 respondido e copiado para `docs/process
 | D18 | 08/12 | Remover os 5 prints redundantes indicados no `V05-evidencias.md` | Sirlande (P96) | pasta mais limpa para a correção; ficam no histórico |
 | D19 | 08/12 | Push em 08/12, com o Lab ativo e os secrets renovados (altera a D14) | Sirlande (P85) | erros no CI aparecem antes do dia da entrega |
 | D20 | 08/12 | `gh repo set-default Sir-Jr/implement_Moodle` | Sirlande (P85) | o padrão era o repositório do professor (V05 item 6) |
+| D21 | 09/12 | Push para o `upstream` desligado (`git remote set-url --push upstream DISABLED`) | Sirlande (P101) | evitar push acidental no repositório do professor |
+| D22 | 09/12 | **Sem merge na `main`**: a solução fica na `feature/terraform-aws`, a PR no fork fica aberta só para o comentário do plan, a tag `prova-p2-entrega` vai no commit final e os links do `entrega.md` usam a tag ou o hash | Sirlande (P104) | o enunciado aceita outra branch (linha 235); PR e merge não têm volta |
+| D23 | 09/12 | Não repetir o apply na AWS a partir do clone limpo | Sirlande (P106), por recomendação do Claude | o mesmo Terraform já foi aplicado em 02/12 e 08/12; o clone limpo cobriu testes, `validate` e Docker |
+| D24 | 09/12 | PR (fork ou disciplina) só depois de o passo a passo do professor rodar inteiro num `git clone` limpo | Sirlande (P97) | o professor avisou que PR aberta não tem volta e que a correção roda na máquina dele |
 
 ## Pareceres da revisora
 
