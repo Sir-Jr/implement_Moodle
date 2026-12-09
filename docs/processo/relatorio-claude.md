@@ -1468,8 +1468,13 @@ a branch congele enquanto a PR #1 estiver aberta. A tag continua no commit entre
 sim, seguimos na branch de trabalho
 ```
 
-**O que foi feito:** decisão D26. Conferi o EC2 e fiz o commit e o push do registro na `feature/terraform-aws`. Em
-seguida, a PR de entrega na disciplina e o último registro.
+**O que foi feito:** decisão D26. Conferi o EC2 (02h31) e fiz o push do registro (`25afa83`) na `feature/terraform-aws`.
+O plan da PR #1 rodou verde, o comentário `7540937980` foi atualizado ("✅ ok", "18 to add") e não apareceu nenhum
+número de conta. **Entrega (E12):** commit `4fd3767 feat(prova2): entrega - Sirlande Martins (RA: 6325269)` na
+branch `prova2/6325269` do fork da disciplina (a partir de `upstream/main`, só o `entrega.md`), push e **PR #420**
+(https://github.com/AleTavares/devops_20262/pull/420), título `[Prova P2] RA: 6325269 - Sirlande Martins`: aberta,
+sem conflito e com um único arquivo. Com este registro, a `feature/terraform-aws` **congela** enquanto a PR #1 estiver
+aberta (D26).
 
 ## Erros e ocorrências
 
