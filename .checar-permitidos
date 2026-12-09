@@ -8,3 +8,5 @@
 ^docs/terraform-guide\.md:[0-9]+:.*SenhaForte#2024!
 # Exemplo fictício de CIDR /0 recusado pela validation do SSH (Spec networking e parecer V02)
 :1\.2\.3\.4$
+# IP público da EC2 da E7 (instância destruída em 02/12/2026); citado no parecer V04 e visível nos prints e7
+:34\.200\.219\.222$

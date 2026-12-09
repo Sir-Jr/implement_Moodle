@@ -813,6 +813,319 @@ aprovo os commits locais
 
 **O que foi feito:** 4 commits locais da E11; **sem push** até 09/12 (D14).
 
+### P66 — 02/12/2026
+
+```text
+eu posso ativar o lab novamente para rodar as pendências antes do dia 9/12, apenas rodar e ver se está tudo ok, sem PR.
+```
+
+**O que foi feito:** confirmei que a regra D05 só proíbe o PR. Preparei o B6 antes da sessão do Lab: regras do `sg-app`
+em recursos `aws_vpc_security_group_ingress_rule`/`egress_rule` (com regras inline, a saída 5432 → `sg-db` criaria
+ciclo com o `sg-db`), saída restrita a TCP 443 e 80 para a internet e 5432 só para o `sg-db`, SSH com `count`. `fmt`,
+`validate`, pytest 65, `checar.sh` ok. Trivy: AWS-0104 continua nas regras 443/80 (destino `0.0.0.0/0`) — mitigação
+parcial registrada como risco residual. Documento v1.7, Spec (Req 7.3, tabela de egress, ajuste manual nº 12), README e
+diagrama atualizados. **Sem commit**: só depois do `apply` de teste provar que o boot funciona com a saída restrita.
+
+### P67 — 02/12/2026
+
+```text
+certo, vamos fazer amanhã esse teste devido ao tempo de agora, quais as outras pendências? relatórios?
+```
+
+**O que foi feito:** teste do B6 no Lab adiado para 03/12. Estado da prova salvo na memória persistente. Levantamento das
+pendências (relatórios incluídos) apresentado a Sirlande.
+
+### P68 — 02/12/2026
+
+```text
+no kiro eu usei Rode o workflow investigate com este objetivo: investigar, sem alterar nenhum arquivo, por que o Moodle do ambiente local (docker/docker-compose.yml e docker/Dockerfile) não se conecta sozinho ao PostgreSQL ao rodar docker compose up -d: o contêiner recebe MOODLE_DATABASE_HOST, MOODLE_DATABASE_USER e as demais variáveis pelo .env, mas o Moodle abre o instalador web. Verificar se o Dockerfile tem entrypoint ou gera o config.php, quais extensões PHP o driver pgsql exige e como o compose passa as variáveis. Relatório em até 8 linhas: causa raiz, evidências (arquivo:linha) e correção recomendada para o ambiente local.
+```
+
+**O que foi feito:** texto literal do K05 registrado em `relatorio-kiro.md` (seção nova "K05"). Relatório do Kiro
+completo (K01–K05).
+
+### P69 — 02/12/2026
+
+```text
+deixe eu ler o rascunho P52
+```
+
+**O que foi feito:** reapresentei o rascunho da descrição do Kiro Workflow (que estava só no chat).
+
+### P70 — 02/12/2026
+
+```text
+aprovo o rascunho, guarde para o entrega.md
+```
+
+**O que foi feito:** decisão D15 — texto aprovado por Sirlande, guardado abaixo para o campo "Descrição" do
+Entregável 5 no `entrega.md` (E12, 09/12):
+
+> Executei a recipe `investigate` do Kiro Workflows (passo único, agente `wf-planner`, somente leitura) para diagnosticar por que o Moodle local abria o instalador web em vez de conectar ao PostgreSQL. O workflow identificou corretamente a causa raiz: a imagem não tem entrypoint que gere o `config.php` a partir das variáveis `MOODLE_DATABASE_*`. Rejeitei duas conclusões: a de que o volume nomeado apagaria o código, desmentida pelo deploy na AWS, e o entrypoint sugerido, que quebraria a instalação na EC2. O diagnóstico confirmou a instalação via CLI que adotamos no `user_data.sh`.
+
+### P71 — 02/12/2026
+
+```text
+Ok, eu vou estudar a arquitetura.md do trabalho, vou anotar os pontos que eu tive dificuldade, e depois mando o relatório das decisões, sobre a parte que o professor merece ter mais atenção, quais etapas são as mais sensíveis e importantes?
+```
+
+**O que foi feito:** roteiro de estudo com as etapas mais sensíveis e onde estão no `architecture-design.md`, sem
+escrever as observações (que são de Sirlande).
+
+### P72 — 02/12/2026
+
+```text
+ok, vou estudar e depois mando as anotações. Essas etapas vão passar por revisão na próxima sessão? quero deixar bem documentado para o professor ter facilidade na hora de lidar com essas etapas da minha prova
+```
+
+**O que foi feito:** plano da próxima sessão (teste do B6, push, leitura das anotações, guia de avaliação, parecer V05)
+e proposta de `docs/GUIA-AVALIACAO.md` (aguarda aprovação). Registrado erro de tratamento (O37).
+
+### P73 — 02/12/2026
+
+```text
+acho que esse guia pode ter uma parte só para no readme.md
+```
+
+**O que foi feito:** decisão D16 — o guia de avaliação vira uma **seção do README** ("Guia de avaliação (para o
+professor)": mapa da correção, verificação rápida, etapas sensíveis, divergências e defeitos do template,
+transparência), com detalhes por link para o `architecture-design.md`; nada de arquivo separado. Escrita na próxima
+sessão, depois das anotações de Sirlande.
+
+### P74 — 08/12/2026 (nova sessão, depois de uma pausa da prova)
+
+```text
+onde paramos?
+```
+
+**O que foi feito:** reconstruí o estado pela memória persistente, pelo `git status` e pelos relatórios: E0–E11
+concluídas, 4 commits locais sem push (D14), B6 sem commit e **teste do B6 no Lab, marcado para 03/12, não feito** (sem
+tfstate, nenhum arquivo alterado depois de 02/12). Propus fazer o teste antes de 09/12, ou desfazer o B6.
+
+### P75 — 08/12/2026
+
+```text
+eu dei uma pausa na prova para focar nas outras matérias, retornei agora, me traga a atualização do que já foi criado, testado e aprovado do projeto, quero as pendências. depois disso eu vou abrir um novo lab e atualizar as credenciais
+```
+
+**O que foi feito:** quadro E0–E11 (entregue, como foi testado, parecer) e pendências em ordem: teste do B6, commit e
+push, Guia de avaliação (D16), PR no fork e E12 a partir de 09/12, só com permissão (D05).
+
+### P76 — 08/12/2026
+
+```text
+qual arquivo estamos usando para salvar os exports da sessão? a nossa conversa aqui?
+```
+
+**O que foi feito:** expliquei que não há export configurado: o registro é este relatório, escrito à mão com os prompts
+literais, e as transcrições brutas do Claude Code ficam fora do repositório (podem ter dados sensíveis). Citei o
+`/export` como opção.
+
+### P77 — 08/12/2026
+
+```text
+legal, vamos manter com esse trabalho antes do final dessa sessão que eu vou te avisar, salve toda essa nossa interação, beleza? vou iniciar o lab
+```
+
+**O que foi feito:** combinado registrar a sessão inteira (P74 em diante) neste relatório.
+
+### P78 — 08/12/2026
+
+```text
+manda novamente o comando para eu atualizar manualmente as novas credenciais
+```
+
+**O que foi feito:** passos: (1) colar as credenciais do Lab no `~/.aws/credentials` no próprio terminal, fora do chat;
+(2) o comando dos 3 secrets (o mesmo de 02/12, P39); (3) conferir com `aws sts get-caller-identity` sem mostrar a conta.
+
+### P79 — 08/12/2026
+
+```text
+[comando executado por Sirlande com "!": o laço "aws configure get … | gh secret set … -R Sir-Jr/implement_Moodle" e "gh secret list"]
+AWS_ACCESS_KEY_ID	2026-12-09T02:16:17Z
+AWS_SECRET_ACCESS_KEY	2026-12-09T02:16:18Z
+AWS_SESSION_TOKEN	2026-12-09T02:16:20Z
+```
+
+**O que foi feito:** a conferência deu `ExpiredToken`: o `~/.aws/credentials` não tinha sido atualizado (última
+alteração 08/12 00h05), então os secrets receberam as credenciais vencidas (O38). Pedi para refazer na ordem certa.
+
+### P80 — 08/12/2026
+
+```text
+pelo comando do bloco de notas é mais rápido, vamos fazer com ele
+```
+
+**O que foi feito:** comando `notepad.exe "$(wslpath -w ~/.aws/credentials)"` e, depois, `sed` para tirar o `\r` das
+quebras de linha do Windows. Sirlande editou o arquivo; conferi: arquivo salvo às 23h21 e credenciais válidas. Rodei o
+`terraform plan` do B6: **23 to add, 0 to change, 0 to destroy**, com as 3 regras de saída e 2 de entrada do `sg-app`.
+
+### P81 — 08/12/2026
+
+```text
+mande o comando do secrets
+```
+
+**O que foi feito:** reenviei o comando. Saída de Sirlande: os 3 secrets regravados às 02:22 UTC (23h22 BRT), depois das
+credenciais novas.
+
+### P82 — 08/12/2026
+
+```text
+pode rodar o apply
+```
+
+**O que foi feito:** `terraform apply` do plan salvo, em segundo plano: **23 recursos criados**, sem erros. Na AWS, as
+regras do `sg-app` ficaram só 443, 80 e 5432 (esta só para o `sg-db`); a regra padrão "liberar tudo" não existia. A EC2
+de teste clonou `bf6ae86` (`origin`), sem os 4 commits locais.
+
+### P83 — 08/12/2026
+
+```text
+ok, me avisa quando terminar, enquanto isso solicite a revisora para ela fazer uma análise do que criamos e planejamos até o momento. O objetivo dela é encontrar erros e aprovar. quando ele encerrar, ele deve fazer um relatório para você ler, e também perguntas preparatórias para você responder sobre o nosso desenvolvimento até aqui.
+```
+
+**O que foi feito:** parecer **V05** pedido à revisora (somente leitura, sem terraform). Resultado: APROVADO COM
+AJUSTES, 1 bloqueia, 8 ajuste, 4 sugestão, e 12 perguntas preparatórias (Q1–Q12). Conferi os dois achados mais sérios:
+o enunciado diz "`sg-app` … permite saída irrestrita" (módulo `networking`), o que o B6 contraria (item 1), e o `gh`
+deste repositório apontava para o repositório do professor (item 6). Respondi as 12 perguntas no próprio V05 (R1–R12).
+
+### P84 — 08/12/2026
+
+```text
+sim, devemos seguir o enunciado e cumprir com suas solitações. a revisão da revisora trouxe pendências a serem corrigidas? ressalvas, críticos?
+```
+
+**O que foi feito:** decisão **D17**: seguir o enunciado, ou seja, saída irrestrita no `sg-app` e B6 como evolução
+testada. Respondi que não havia nada crítico fora o item 1, que a D17 resolve, e listei os 13 itens com a situação de
+cada um.
+
+### P85 — 08/12/2026
+
+```text
+pode fazer o set-default e o push hoje, quando der, gostaria que houvesse uma revisão nas evidências, os prints, para ver se todos que estão lá são necessários ou se tem print irrelevante
+```
+
+**O que foi feito:** `gh repo set-default Sir-Jr/implement_Moodle` (D20) e push aprovado para hoje (D19, altera a D14).
+Revisão das evidências pedida à revisora (`V05-evidencias.md`): 8 obrigatórios, 6 complementares, 12 redundantes e 1
+irrelevante, com 5 remoções recomendadas. O Moodle respondeu às 23h40, cerca de 7 minutos depois da EC2. O
+`scripts/health-check.sh` local deu exit 0, e o **`health-check.yml` rodou verde no Actions** (run 48214968649, 11 s;
+aviso do Node 20 já registrado no O36). Isso valida o B6. Guardei o código do B6 em
+`docs/processo/evolucoes/b6-sg-app-saida-restrita.patch` e voltei a Spec, o README, o diagrama e o documento à versão
+commitada.
+
+### P86 — 08/12/2026
+
+```text
+[Image #1] Onde está o Console EC2 → Security Groups → moodle-challenge-sg-app → aba "Outbound rules"
+```
+
+(Image #1: console EC2, lista de security groups, `sg-app` selecionado, painel "Detalhes".)
+
+**O que foi feito:** indiquei a aba "Regras de saída". O print mostrava o número da conta (canto superior e
+"Proprietário") e **não foi salvo** (O39). Pedi recortes só da tabela de regras.
+
+### P87 — 08/12/2026
+
+```text
+[Image #2], [Image #3] verifique
+```
+
+(Image #2: "Regras de saída (3)": 443 e 80 para `0.0.0.0/0`, 5432 para o `sg-db`. Image #3: "Regras de entrada (2)":
+22 de `203.0.113.10/32` (IP de documentação) e 80 de `0.0.0.0/0`.)
+
+**O que foi feito:** sem dado sensível; salvos como `e11b-sg-app-saida.png` e `e11b-sg-app-entrada.png`.
+
+### P88 — 08/12/2026
+
+```text
+qual o caminho do  run do health-check
+```
+
+**O que foi feito:** link do run e o caminho pela aba Actions.
+
+### P89 — 08/12/2026
+
+```text
+é aqui? [Image #4]
+```
+
+(Image #4: resumo do run "Moodle Health Check #1", Success, `workflow_dispatch`, `bf6ae86`, job verde.)
+
+**O que foi feito:** salvo como `e11b-actions-health-check.png`; sugeri o print do passo com a saída do script.
+
+### P90 — 08/12/2026
+
+```text
+o complemento é aqui?
+```
+
+**O que foi feito:** a imagem não chegou; pedi para colar de novo.
+
+### P91 — 08/12/2026
+
+```text
+[Image #5]
+```
+
+(Image #5: job `health-check` com o passo "Tornar o script de health check executável" aberto.)
+
+**O que foi feito:** indiquei o passo certo, "Executar health check na URL fornecida".
+
+### P92 — 08/12/2026
+
+```text
+é esse aqui?[Image #6]
+```
+
+(Image #6: passo "Executar health check na URL fornecida": tentativa 1/3 e "✓ Moodle está respondendo em http://ec2-…".)
+
+**O que foi feito:** salvo como `e11b-actions-health-check-log.png`.
+
+### P93 — 08/12/2026
+
+```text
+[Image #7]
+```
+
+(Image #7: home "Moodle Challenge" no DNS da EC2 de teste, sem login.)
+
+**O que foi feito:** não salvo; a revisora recomendou o print logado, que prova a leitura no RDS.
+
+### P94 — 08/12/2026
+
+```text
+qual é a senha?
+```
+
+**O que foi feito:** não mostrei a senha no chat. Passei o `grep` no `terraform.tfvars` para Sirlande rodar no próprio
+terminal, sem o `!`.
+
+### P95 — 08/12/2026
+
+```text
+[Image #8]
+```
+
+(Image #8: Dashboard "Welcome, Admin!" em `/my/` no DNS da EC2 de teste.)
+
+**O que foi feito:** salvo como `e11b-moodle-aws-dashboard.png`. `terraform destroy`: **23 destruídos**. Conferi com a
+AWS CLI que não sobrou EC2, RDS, VPC nem SG `moodle-challenge`. Apaguei o tfstate local e o plan salvo (eles guardam as
+senhas). Documentação ajustada à D17: `architecture-design.md` v1.7 (AWS-0104 mantido por requisito, com a evolução
+testada), linha no plano §5, `.gitignore` com o lock do state (V05 item 8) e anotação no K04 (item 12). `main.tf`
+revertido; `fmt`, `validate`, pytest 65 e `checar.sh` ok.
+
+### P96 — 08/12/2026
+
+```text
+pode remover os 5 prints redundantes, vai precisar do print do destroy?
+```
+
+**O que foi feito:** decisão **D18**: removidos `e10-moodle-local-home`, `-login`, `-meus-cursos`,
+`-site-administration` e `e11-actions-lista` (continuam no histórico). Respondi que o print do `destroy` não é
+necessário: o enunciado não pede apply nem destroy, e a remoção está provada pela AWS CLI (registro acima).
+Corrigi uma afirmação minha (O40). V05 respondido e copiado para `docs/processo/pareceres/`, com o `V05-evidencias.md`.
+
 ## Erros e ocorrências
 
 | # | Data | Etapa | Tipo | O que aconteceu | Causa | Correção / situação |
@@ -853,6 +1166,11 @@ aprovo os commits locais
 | O34 | 02/12 | E9 | erro meu (premissa) | tratei o agente "Bug Fix" da tela New Session como o "Kiro Workflow `investigate`" do enunciado (P12); o Kiro tem um painel **Workflows** separado, desligado por padrão, com as recipes `feature-pipeline` e `investigate` | dedução pelo texto "investigate…" do agente, sem conferir os outros painéis | K04 mantido como uso real do Kiro (corrigiu um bug); evidência do Workflow refeita com a recipe `investigate` (K05). Custo do desvio: 0,52 crédito |
 | O35 | 02/12 | E11 | erro meu | o 1º `HEALTHCHECK` usava a forma shell (`CMD curl … \|\| exit 1`) e o hadolint reprovou (DL3025); e escrevi no comentário do docker-lint "v2.12.x", quando o digest é do hadolint 2.15.1 | não rodei o hadolint antes de propor; versão presumida | JSON (`["sh","-c","…"]`) e comentário corrigido; hadolint exit 0 conferido com `--version` |
 | O36 | 02/12 | E11 | aviso aceito | annotation do run: "Node.js 20 is deprecated… forced to run on Node.js 24" para checkout v4, configure-aws-credentials v4 e setup-terraform v3 | essas versões principais ainda declaram Node 20 | aceito: o job passa no Node 24 e o enunciado exige `configure-aws-credentials@v4`; atualizar as actions fica como evolução |
+| O37 | 02/12 | — | erro meu (repetido) | escrevi "está preparada" na resposta à P71, forma com gênero que eu não tinha como saber — o mesmo erro do O12 e do O22 | descuido | corrigido na resposta seguinte; atenção redobrada às formas neutras |
+| O38 | 08/12 | E11b | erro de procedimento | os 3 secrets do GitHub foram regravados com as credenciais **vencidas** (P79): o `~/.aws/credentials` ainda não tinha sido atualizado | o comando dos secrets lê o arquivo local; eu não pus a conferência (`sts get-caller-identity`) **antes** do envio | credenciais atualizadas e secrets regravados às 23h22 (P81). Lição: conferir as credenciais antes de qualquer envio |
+| O39 | 08/12 | E11b | dado sensível | o 1º print do console do `sg-app` (P86) mostrava o número da conta no topo e no campo "Proprietário" | a tela inteira do console | print não salvo; refeito como recorte só da tabela de regras |
+| O40 | 08/12 | E11b | erro meu | disse que "o RDS e a EC2 já foram removidos" durante o `destroy`, quando o RDS ainda estava sendo apagado | li a ordem das linhas do log, não o estado | corrigido na resposta seguinte; destroy completo (23) conferido pela AWS CLI |
+| O41 | 08/12 | E11b | permissão | a revisora não conseguiu ler a pasta `entregas` nem o fork da disciplina (negado pela política do ambiente) | regra de não ler entregas de colegas | sem impacto: o enunciado e o modelo do `entrega.md` estão fora de `entregas` |
 
 ## Decisões
 
@@ -872,6 +1190,12 @@ aprovo os commits locais
 | D12 | 02/12 | K03 (execução oficial pelo Kiro) não executado; execuções oficiais no terminal de Sirlande e no GitHub Actions | Sirlande (P60, ao aprovar o V04) | custo da Spec (9,33) e a prova não exige essas execuções pelo Kiro |
 | D13 | 02/12 | Recomendações A1–A14 e B1–B11 aprovadas; A12 resolvido citando a D06; B6 (egress do `sg-app`) adiado para 09/12 com apply de teste | Sirlande (P60) | — |
 | D14 | 02/12 | Commits da E11 ficam locais; push em 09/12 junto com os secrets renovados, para o plan rodar verde (e já com as tags novas) | Sirlande (P65) | evitar run vermelho por credenciais expiradas |
+| D15 | 02/12 | Descrição do Kiro Workflow para o `entrega.md`: rascunho do Claude aprovado sem alterações (texto na P70) | Sirlande (P70) | — |
+| D16 | 02/12 | Guia de avaliação como seção do README (não um `GUIA-AVALIACAO.md` separado), escrito depois das anotações de estudo | Sirlande (P73) | é a primeira página que o professor vê no GitHub; um arquivo a menos para manter coerente |
+| D17 | 08/12 | **Seguir o enunciado**: `sg-app` com saída irrestrita; a restrição (B6) fica como evolução testada (patch em `docs/processo/evolucoes/`) | Sirlande (P84) | o enunciado diz "permite saída irrestrita"; o V05 classificou a divergência como bloqueante |
+| D18 | 08/12 | Remover os 5 prints redundantes indicados no `V05-evidencias.md` | Sirlande (P96) | pasta mais limpa para a correção; ficam no histórico |
+| D19 | 08/12 | Push em 08/12, com o Lab ativo e os secrets renovados (altera a D14) | Sirlande (P85) | erros no CI aparecem antes do dia da entrega |
+| D20 | 08/12 | `gh repo set-default Sir-Jr/implement_Moodle` | Sirlande (P85) | o padrão era o repositório do professor (V05 item 6) |
 
 ## Pareceres da revisora
 
@@ -881,3 +1205,4 @@ aprovo os commits locais
 | V02 | E2 | APROVADO COM AJUSTES (0 bloqueia, 9 ajuste, 3 sugestão); 12 aplicados como ajuste manual na Spec | aceito (P19) |
 | V03 | E3–E6 | APROVADO COM AJUSTES, pode seguir para o apply (0 bloqueia, 4 ajuste, 6 sugestão); 10 aplicados | aceito (P32) |
 | V04 | E11 | APROVADO COM AJUSTES, nada bloqueia a entrega (0 bloqueia, 9 ajuste, 7 sugestão); 11 aplicados, 1 com Sirlande (prints), 4 agendados | aceito (P60) |
+| V05 | E11b | APROVADO COM AJUSTES (1 bloqueia, 8 ajuste, 4 sugestão) + 12 perguntas preparatórias respondidas (R1–R12); revisão das evidências em `V05-evidencias.md` | aceito com mudanças: item 1 pela D17 (P84), prints pela D18 (P96) |

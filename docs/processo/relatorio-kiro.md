@@ -27,9 +27,21 @@ Arquivo `.kiro/steering/projeto.md` (fica fora do Git; só `.kiro/specs/` é ver
 | K03 | E6/E10 | Vibe | execução oficial única: `scripts/validar.sh tudo` (Docker, pytest, fmt, validate, plan), Haiku 4.5 | **não executado** (D12): as execuções oficiais foram feitas no terminal de Sirlande e no GitHub Actions |
 | K04 | E9 | Bug Fix (agente) | investigar e corrigir os volumes trocados no `docker/docker-compose.yml` local (achado do V03, item 9), modelo Auto | **executado** |
 
-## K04 — Kiro Workflow: Bug Fix nos volumes do compose local (E9)
+## K05 — Kiro Workflow `investigate` (E9)
 
-**Antes de tudo: selecione o modelo `Auto` (1,0x)** — a execução vira evidência avaliada (Kiro Workflow, 7%).
+Modelo **Auto**, modo **Default** (sem agente built-in), sessão nova, com `kiroAgent.workflows.enabled` ligado. Disparado
+pelo chat (opção B). **Texto efetivamente enviado** (confirmado por Sirlande na P68 do relatório do Claude):
+
+```text
+Rode o workflow investigate com este objetivo: investigar, sem alterar nenhum arquivo, por que o Moodle do ambiente local (docker/docker-compose.yml e docker/Dockerfile) não se conecta sozinho ao PostgreSQL ao rodar docker compose up -d: o contêiner recebe MOODLE_DATABASE_HOST, MOODLE_DATABASE_USER e as demais variáveis pelo .env, mas o Moodle abre o instalador web. Verificar se o Dockerfile tem entrypoint ou gera o config.php, quais extensões PHP o driver pgsql exige e como o compose passa as variáveis. Relatório em até 8 linhas: causa raiz, evidências (arquivo:linha) e correção recomendada para o ambiente local.
+```
+
+Resultado: run `investigate-moodle-postgres-connection` (agente `wf-planner`, 1 passo), relatório em
+`.agents/tasks/investigate-moodle-postgres.md`; avaliação na linha K05 da tabela de execuções.
+
+## K04 — Agente Bug Fix nos volumes do compose local (E9) — não é um Kiro Workflow (ver O34)
+
+**Antes de tudo: selecione o modelo `Auto` (1,0x)** — a execução vira evidência avaliada (Kiro Workflow, 7%). *(Texto original do prompt; o K04 acabou não sendo o Kiro Workflow: ver O34 e K05.)*
 
 **Como usar:** no Kiro, **New Session** → agente **Bug Fix** ("Structured bug-fix workflow: investigate…"). Cole o
 texto abaixo. Aprove as fases que ele pedir; aprove a edição só se o arquivo for `docker/docker-compose.yml`.
