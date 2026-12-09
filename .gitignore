@@ -80,6 +80,7 @@ terraform.tfstate
 terraform.tfstate.backup
 *.tfstate
 *.tfstate.backup
+.terraform.tfstate.lock.info
 # Planos salvos e exportados contêm variáveis sensíveis em texto puro
 *.tfplan
 tfplan
