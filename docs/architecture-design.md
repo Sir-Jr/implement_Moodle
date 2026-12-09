@@ -1,7 +1,7 @@
 # Design de Arquitetura — Moodle na AWS (Learner Lab)
 
 > **Autoria:** Sirlande Martins (RA 6325269) · **Disciplina:** DevOps 2026.2 — UniFAAT
-> **Versão:** 1.6 (E11) · **Data:** 02/12/2026 · **Região:** `us-east-1`
+> **Versão:** 1.7 (E11) · **Data:** 08/12/2026 · **Região:** `us-east-1`
 >
 > Este documento é o **contrato da solução**: o código Terraform implementa o que está aqui, a Spec do
 > Kiro (`.kiro/specs/networking/`) parte daqui, e a revisão confere o código contra ele. Mudou o código,
@@ -270,7 +270,7 @@ ignorado em silêncio: cada um tem uma decisão.
 |---|---|---|---|
 | DS-0026 (baixa) | Dockerfile | sem `HEALTHCHECK` | **corrigido**: `HEALTHCHECK` em `/login/index.php` (contêiner local fica "healthy") |
 | DS-0002 (alta) | Dockerfile | o processo principal roda como root | **evolução**: o Apache precisa abrir a porta 80 como root e baixa para `www-data` nos workers; rodar tudo sem root exige trocar a porta interna e ajustar compose, SG e `user_data` |
-| AWS-0104 (crítica) | `sg-app` | saída irrestrita | **planejado**: restringir a 80, 443 e 5432 (só para o `sg-db`) e validar num novo `apply` (09/12), porque o boot depende de `dnf`, GitHub e Docker Hub |
+| AWS-0104 (crítica) | `sg-app` | saída irrestrita | **mantido por requisito da prova** ("`sg-app` … permite saída irrestrita", módulo `networking` do enunciado; D17). A restrição foi **implementada e testada como evolução** em 08/12/2026: saída só TCP 443 e 80 para a internet e 5432 só para o `sg-db`; apply com 23 recursos, Moodle instalado e logado, health-check verde no Actions (prints `e11b-*`). Código em `docs/processo/evolucoes/b6-sg-app-saida-restrita.patch` |
 | AWS-0164 (alta, 2×) | subnets públicas | atribuem IP público | **aceito por design**: a EC2 pública é requisito do desafio; a 2ª subnet pública é reserva para um ALB |
 | AWS-0077 (média) | RDS | backup de só 1 dia | **escolha de laboratório**: em produção, 7 dias ou mais |
 | AWS-0177 (média) | RDS | sem proteção contra exclusão | **escolha de laboratório**: o `destroy` precisa funcionar no fim da sessão; em produção, `deletion_protection = true` |
@@ -393,3 +393,4 @@ acesso. Pela LGPD (Lei 13.709/2018), notas e histórico acadêmico exigem cuidad
 | 1.4 | 02/12/2026 | Ajustes do parecer V03: `PGSSLMODE=require`, `--chmod=2770`, verificação final com `Host` e HTTP 200, volumes renomeados, limitação do `wwwroot` entre sessões do Lab, risco das senhas no argv |
 | 1.5 | 02/12/2026 | E8: workflow `terraform-plan.yml`; OIDC documentado como evolução e risco residual dos secrets |
 | 1.6 | 02/12/2026 | E11 (parecer V04 e revisão de segurança): tags de governança no código, secrets do CI descritos corretamente, gatilho de push, resultados do apply, seção "Varredura de segurança (Trivy)", D06 citada no custo |
+| 1.7 | 08/12/2026 | Parecer V05: saída irrestrita do `sg-app` mantida por requisito da prova (D17); restrição de saída registrada como evolução testada (AWS-0104) |

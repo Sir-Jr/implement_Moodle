@@ -84,6 +84,7 @@ o Claude implementa, que o Kiro usa como fonte da Spec e que a revisora usa para
 | Segurança | `rds.force_ssl` via parameter group | o Moodle precisa conectar com SSL; testar | avaliar na E4 |
 | Segurança | senha do banco via `TF_VAR_db_password` / secret do GitHub, `sensitive = true` | nenhum | **adotar** (exigido) |
 | Segurança | `user_data` sem senha em texto plano no log do cloud-init | moderado | **adotar** (arquivo `.env` com `chmod 600`, sem `set -x`) |
+| Segurança | saída do `sg-app` restrita a 443/80 e 5432 só para o `sg-db` (Trivy AWS-0104) | contraria o enunciado ("permite saída irrestrita") | **não adotar** (D17, 08/12): testada no Lab e guardada como evolução em `docs/processo/evolucoes/` |
 | CI/CD | `permissions:` mínimas no workflow, `concurrency`, actions fixadas por versão | nenhum | **adotar** |
 | CI/CD | varredura estática (`tfsec`/`checkov`) e de segredos (`gitleaks`) no CI | +1 job | sugerir como extra na E8 |
 | Governança | `default_tags` (Project, Owner, Environment, DataClassification, ManagedBy) | nenhum | **adotar** |
