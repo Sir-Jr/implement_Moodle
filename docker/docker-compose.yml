@@ -54,8 +54,9 @@ services:
         condition: service_healthy
 
     # TODO: Altere a porta do host (8080) caso ela já esteja em uso na sua máquina
+    # Publicada só em 127.0.0.1: o Moodle local não fica exposto à rede (Wi-Fi, LAN)
     ports:
-      - "8080:80"
+      - "127.0.0.1:8080:80"
 
     # Carrega as variáveis de ambiente a partir do .env (mesmo arquivo do serviço db)
     env_file:
@@ -75,8 +76,8 @@ services:
 
     volumes:
       # TODO: Ajuste os caminhos de montagem dos volumes caso necessário
-      - moodle_data:/var/www/html
-      - moodle_www:/var/moodledata
+      - moodle_code:/var/www/html
+      - moodle_data:/var/moodledata
 
 # =============================================================================
 # Volumes nomeados
@@ -85,4 +86,4 @@ services:
 volumes:
   db_data:
   moodle_data:
-  moodle_www:
+  moodle_code:

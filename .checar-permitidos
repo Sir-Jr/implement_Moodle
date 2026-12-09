@@ -1,0 +1,12 @@
+# Falsos positivos do checar.sh: valores FICTÍCIOS de exemplo nos docs do template do professor.
+# Cada linha é um regex aplicado a "arquivo:linha:trecho". Conferidos um a um em 02/12/2026.
+^docs/terraform-guide\.md:[0-9]+:aws_secret_access_key = x+$
+^docs/aws-learn-lab-setup\.md:[0-9]+:.*123456789012
+^docs/aws-learn-lab-setup\.md:[0-9]+:.*voclabs/user123456
+^docs/aws-learn-lab-setup\.md:[0-9]+:.*(SUA_SECRET_KEY_AQUI|NOVA_SECRET_KEY)
+^docs/security-practices\.md:[0-9]+:.*M!nhaS3nhaReal123
+^docs/terraform-guide\.md:[0-9]+:.*SenhaForte#2024!
+# Exemplo fictício de CIDR /0 recusado pela validation do SSH (Spec networking e parecer V02)
+:1\.2\.3\.4$
+# IP público da EC2 da E7 (instância destruída em 02/12/2026); citado no parecer V04 e visível nos prints e7
+:34\.200\.219\.222$

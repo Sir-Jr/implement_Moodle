@@ -14,6 +14,10 @@ FROM php:8.1-apache
 # Instala as dependências de sistema necessárias para as extensões PHP
 # e ferramentas utilitárias do ambiente de produção
 # -----------------------------------------------------------------------------
+# Exceção documentada ao hadolint DL3008: fixar a versão de cada pacote Debian quebraria o build
+# sempre que o repositório publicar uma correção de segurança; a reprodutibilidade vem da tag da
+# imagem base (php:8.1-apache) e o índice é sempre atualizado no mesmo RUN.
+# hadolint ignore=DL3008
 RUN apt-get update && apt-get install -y --no-install-recommends \
     # pkg-config — necessário para que o configure do PHP encontre as bibliotecas
     pkg-config \
@@ -44,7 +48,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # Configura e instala a extensão gd com suporte a JPEG
 # (precisa de configuração prévia ao install para habilitar libjpeg)
 # -----------------------------------------------------------------------------
-RUN docker-php-ext-configure gd --with-jpeg
 
 # -----------------------------------------------------------------------------
 # Instala as extensões PHP obrigatórias para o Moodle 4.x
@@ -56,7 +59,8 @@ RUN docker-php-ext-configure gd --with-jpeg
 #   - zlib    (built-in)
 #   - json    (built-in no PHP 8+)
 # -----------------------------------------------------------------------------
-RUN docker-php-ext-install \
+RUN docker-php-ext-configure gd --with-jpeg \
+    && docker-php-ext-install \
     # Codificação multibyte de strings (obrigatório para i18n no Moodle)
     mbstring \
     # Cliente HTTP (utilizado para integração de plugins e notificações)
@@ -69,6 +73,8 @@ RUN docker-php-ext-install \
     intl \
     # Driver PDO para PostgreSQL (conexão com o banco de dados)
     pdo_pgsql \
+    # Driver nativo PostgreSQL (funções pg_*): o driver pgsql_native do Moodle depende dele
+    pgsql \
     # Processamento de imagens (thumbnails, avatares de usuários)
     gd \
     # Cache de opcodes PHP (melhora performance de produção)
@@ -128,20 +134,22 @@ RUN curl -fsSL \
 # -----------------------------------------------------------------------------
 RUN mkdir -p /var/moodledata \
     && chown -R www-data:www-data /var/moodledata \
-    && chmod 0770 /var/moodledata
+    && chmod 0770 /var/moodledata \
+    && ln -s /var/moodledata /var/www/moodledata \
+    && a2enmod rewrite
 
 # -----------------------------------------------------------------------------
 # Cria symlink /var/www/moodledata -> /var/moodledata para que o instalador
 # web do Moodle encontre o diretório no caminho padrão sem precisar de
 # permissões de escrita em /var/www
 # -----------------------------------------------------------------------------
-RUN ln -s /var/moodledata /var/www/moodledata
+# (o symlink é criado no RUN do moodledata, acima, para reduzir camadas)
 
 # -----------------------------------------------------------------------------
 # Habilita os módulos Apache necessários para o Moodle
 # (rewrite é obrigatório para URLs limpas)
 # -----------------------------------------------------------------------------
-RUN a2enmod rewrite
+# (o a2enmod rewrite roda no RUN do moodledata, acima, para reduzir camadas)
 
 # -----------------------------------------------------------------------------
 # Copia o arquivo de configuração do VirtualHost customizado para o Apache
@@ -149,6 +157,12 @@ RUN a2enmod rewrite
 # VirtualHost padrão que já aponta para /var/www/html
 # -----------------------------------------------------------------------------
 # COPY apache-moodle.conf /etc/apache2/sites-available/000-default.conf
+
+# Health check do contêiner: o Apache e o PHP respondem em /login/index.php.
+# Antes da instalação (instalador) e quando o wwwroot é outro host, o Moodle responde com
+# redirecionamento (3xx), que o curl -f aceita; erro 5xx ou sem resposta marca "unhealthy".
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
+    CMD ["sh", "-c", "curl -fsS -o /dev/null http://localhost/login/index.php || exit 1"]
 
 # Porta exposta pelo contêiner (mapeada para 8080 no host via docker-compose.yml)
 EXPOSE 80

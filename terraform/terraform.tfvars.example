@@ -1,11 +1,28 @@
 # Copie para terraform.tfvars (ignorado pelo git) e preencha com seus valores.
-# cp terraform/terraform.tfvars.example terraform/terraform.tfvars
+#   cp terraform/terraform.tfvars.example terraform/terraform.tfvars
+# Alternativa sem arquivo: export TF_VAR_db_password=... (as variáveis sensíveis não aparecem no plan).
+# TODO: Revisar os valores antes de cada sessão do Learner Lab
 
 aws_region        = "us-east-1"
 project_name      = "moodle-challenge"
-ec2_instance_type = "t3.medium"
-ec2_public_key    = "" # conteúdo do seu arquivo .pub
-ssh_allowed_cidr  = "" # seu IP público com /32
-db_name           = "moodle"
-db_username       = ""
-db_password       = ""
+vpc_cidr          = "10.0.0.0/16"
+ec2_instance_type = "t3.micro"
+
+# SSH é opcional: deixe vazio para não abrir a porta 22.
+ec2_public_key   = "" # conteúdo do seu arquivo .pub
+ssh_allowed_cidr = "" # seu IP público com /32, ex.: "203.0.113.10/32"
+
+# Banco (RDS). Senha: 8 a 128 caracteres, só letras, números e !%*+,.:;=?^_~-
+db_name     = "moodle"
+db_username = ""
+db_password = ""
+
+# EC2 clona este repositório no boot (precisa ser público).
+repo_url = "https://github.com/Sir-Jr/implement_Moodle.git"
+repo_ref = "main" # até o merge: "feature/terraform-aws" (a main ainda não tem o docker-compose.aws.yml)
+
+# Administrador do Moodle. Senha: 8+ com minúscula, maiúscula, número e um de !%*+,.:;=?^_~-
+moodle_admin_user     = "admin"
+moodle_admin_password = ""
+moodle_admin_email    = "admin@example.com"
+moodle_site_name      = "Moodle Challenge"
