@@ -1339,6 +1339,138 @@ pode aplicar as três correções
 "health-check verde (no Actions, em 08/12)" (em 02/12 foi só o script local); "precisei prever swap" (o swap existe
 desde a E5, como prevenção).
 
+### P119 — 09/12/2026
+
+```text
+pode fazer o commit, o push e a tag
+```
+
+**O que foi feito:** commit `7945f7f`, com os prints `e12-*` e o relatório, push e tag anotada `prova-p2-entrega` nesse
+commit. O hash foi preenchido no `entrega.md`, e os 22 links responderam HTTP 200. Criei a branch local `prova2/6325269`
+no fork da disciplina, a partir de `upstream/main`, só com o `entrega.md` e sem commit. **O push do `7945f7f` disparou
+o Terraform Plan na PR #1 com a sessão do Lab já encerrada (O43).**
+
+### P120 — 09/12/2026
+
+```text
+[comando executado por Sirlande com "!": code …/entregas/provaSegundoBi/6325269/entrega.md]
+```
+
+**O que foi feito:** o `entrega.md` foi aberto no VS Code para leitura.
+
+### P121 — 09/12/2026
+
+```text
+antes do ok, as últimas revisões trouxeram resultados positivos? nada ficou pendente para ser corrigido?
+```
+
+**O que foi feito:** quadro do V05 (12 itens resolvidos; o 13, a data-limite, fica com Sirlande) e das lacunas das
+evidências. Avisei que o guia do README e o `entrega.md` ainda não tinham passado pela revisora e recomendei o V06.
+
+### P122 — 09/12/2026
+
+```text
+pode pedir a V06 para a revisora
+```
+
+**O que foi feito:** o V06 foi **REPROVADO (por enquanto)**, com 1 item que bloqueia, 2 ajustes e 4 sugestões. O item
+que bloqueia: o plan da PR #1 falhou no commit da tag com 403, o comentário do plan foi sobrescrito com "❌ erro" e
+**o texto do erro expôs o número da conta AWS e o usuário do Lab** no fork público (O45). Conferi: o `sts` dizia "OK",
+mas o EC2 negava as chamadas, porque a sessão do Lab tinha acabado (O44).
+
+### P123 — 09/12/2026
+
+```text
+sim, autorizo correções, e se quiser rodar toda a parte do lab completa novamente você tem a minha permissão e a revisora também. Antes de chegar a etapa final, lembre-se de atualizar nos docs com as novas conversas literais que tivemos e vamos ter até a etapa final. e também registre esses erros que você cometeu.
+```
+
+**O que foi feito:** apaguei o comentário `7539550069` (com o histórico de edições) e o run `48229291137`. Varri os logs
+de todos os runs do fork atrás de números de 12 dígitos: nenhum restante. O vazamento ficou público de ~01h33 a ~01h50.
+
+### P124 — 09/12/2026
+
+```text
+ ! notepad.exe "$(wslpath -w ~/.aws/credentials)
+```
+
+**O que foi feito:** a mensagem foi como texto (espaço antes do `!` e sem a aspa final); reenviei o comando correto.
+
+### P125 — 09/12/2026
+
+```text
+[comando executado por Sirlande com "!": notepad.exe "$(wslpath -w ~/.aws/credentials)]
+/bin/bash: eval: line 2: unexpected EOF while looking for matching `"'
+```
+
+**O que foi feito:** apontei a aspa que faltava e dei uma alternativa sem aspas.
+
+### P126 — 09/12/2026
+
+```text
+[comando executado por Sirlande com "!": notepad.exe "$(wslpath -w ~/.aws/credentials)"]
+```
+
+**O que foi feito:** credenciais do Lab novo salvas às 01h56. Conferi com uma chamada real ao EC2
+(`describe-availability-zones`: 6 AZs), não com o `sts`. Clonei a tag `prova-p2-entrega` numa pasta limpa e segui a
+seção 3 do Guia ao pé da letra (`tfvars` a partir do exemplo, `repo_ref = "feature/terraform-aws"`): `init`, `fmt`,
+`validate` e **plan com 18 to add**. Depois iniciei o `apply`.
+
+### P127 — 09/12/2026
+
+```text
+[comando executado por Sirlande com "!": o laço "aws configure get … | gh secret set … -R Sir-Jr/implement_Moodle" e "gh secret list"]
+AWS_ACCESS_KEY_ID	2026-12-09T05:01:55Z
+AWS_SECRET_ACCESS_KEY	2026-12-09T05:01:56Z
+AWS_SESSION_TOKEN	2026-12-09T05:01:58Z
+```
+
+**O que foi feito:** secrets regravados depois das credenciais novas. Fechei e reabri a PR #1 (no mesmo commit da tag,
+`7945f7f`): Terraform Plan, Validate Terraform e docker-lint passaram, com um comentário novo ("✅ ok", "Plan: 18 to
+add") e nenhum número de conta no comentário nem no log. Atualizei no `entrega.md` os links do comentário
+(`7540937980`) e do run (`48232923144`). No clone limpo da tag, o `apply` criou **18 recursos**; o Moodle respondeu às
+02h15, e o `scripts/health-check.sh "$(terraform output -raw moodle_url)"` do Guia deu exit 0. **Com isso, o Guia de
+avaliação foi executado inteiro a partir do clone da tag** (V06, item 3).
+
+### P128 — 09/12/2026
+
+```text
+[Image #17]
+```
+
+(Image #17: Dashboard "Welcome, Admin!" em `ec2-100-54-139-162…/my/`, no ambiente criado a partir do clone da tag.)
+
+**O que foi feito:** salvo como `e12-moodle-aws-clone-limpo.png` (evidência do processo, posterior à tag). Rodei
+`terraform destroy` (**18 destruídos**), conferi pela AWS CLI que não sobrou nada e apaguei o clone, o `tfvars` e o tfstate.
+
+### P129 — 09/12/2026
+
+```text
+1- essa branch separada faz sentido com o contexto da avaliação?
+```
+
+**O que foi feito:** respondi que, para a nota, é neutro, porque os links do `entrega.md` usam a tag. O que pesa é que
+todo push na `feature/terraform-aws` com a PR #1 aberta roda o plan com os secrets do Lab (O43–O45). Mantive a
+recomendação da branch separada e citei a alternativa de não enviar o registro até a nota.
+
+### P130 — 09/12/2026
+
+```text
+o que impede de fazer o registro na branch que estamos trabalhando
+```
+
+**O que foi feito:** respondi que nada impede, desde que: (1) o push aconteça com o Lab válido, conferido por chamada
+real ao EC2; (2) o último registro, depois da PR da disciplina, saia antes de o Lab expirar (~05h55); (3) depois disso,
+a branch congele enquanto a PR #1 estiver aberta. A tag continua no commit entregue.
+
+### P131 — 09/12/2026
+
+```text
+sim, seguimos na branch de trabalho
+```
+
+**O que foi feito:** decisão D26. Conferi o EC2 e fiz o commit e o push do registro na `feature/terraform-aws`. Em
+seguida, a PR de entrega na disciplina e o último registro.
+
 ## Erros e ocorrências
 
 | # | Data | Etapa | Tipo | O que aconteceu | Causa | Correção / situação |
@@ -1385,6 +1517,9 @@ desde a E5, como prevenção).
 | O40 | 08/12 | E11b | erro meu | disse que "o RDS e a EC2 já foram removidos" durante o `destroy`, quando o RDS ainda estava sendo apagado | li a ordem das linhas do log, não o estado | corrigido na resposta seguinte; destroy completo (23) conferido pela AWS CLI |
 | O41 | 08/12 | E11b | permissão | a revisora não conseguiu ler a pasta `entregas` nem o fork da disciplina (negado pela política do ambiente) | regra de não ler entregas de colegas | sem impacto: o enunciado e o modelo do `entrega.md` estão fora de `entregas` |
 | O42 | 09/12 | E11b | erro meu | no 1º `docker compose up` do clone limpo, o `COMPOSE_PROJECT_NAME=teste-limpo` foi ignorado: os contêineres saíram como `docker-*`, reaproveitaram os volumes `docker_*` do ambiente local de Sirlande e recriaram os contêineres dele, que estavam parados | o `docker.exe` é um programa do Windows e não recebe as variáveis de ambiente do WSL | contêineres derrubados **sem `-v`** (volumes e dados intactos); teste refeito com `-p teste-limpo` (argumento de linha de comando). O ambiente local volta com `docker compose up -d` na pasta original |
+| O43 | 09/12 | E12 | erro meu | disse que o push do `7945f7f` (só documentação) não dispararia nenhum workflow; o evento `pull_request` da PR #1 roda o Terraform Plan a cada push na branch, e o plan rodou às 01h32 com a sessão do Lab encerrada | o gatilho `pull_request` tem filtro `paths: terraform/**`, mas o GitHub aplica o filtro ao **diff inteiro da PR** contra a `main` (que inclui `terraform/`), não só ao último push | o V06 apontou; plan refeito com secrets novos, fechando e reabrindo a PR #1 no mesmo commit (✅, 18 to add). Lição: com PR aberta, todo push roda o plan, então as credenciais precisam estar válidas |
+| O44 | 09/12 | E12 | erro meu (método) | conferi as credenciais com `aws sts get-caller-identity` (P109) e disse "credenciais OK", mas a sessão do Lab já tinha acabado: o `sts` responde mesmo assim, e o EC2 negava todas as chamadas (`UnauthorizedOperation`) | o `sts` não depende de permissões; o fim da sessão do Lab só bloqueia os serviços | passei a conferir com uma chamada real ao EC2 (`describe-availability-zones`) |
+| O45 | 09/12 | E12 | dado sensível | o plan com erro (O43) sobrescreveu o comentário da PR #1 e gravou no log do run o **número da conta AWS e o usuário do Lab**, públicos no fork por ~17 min (01h33–01h50) | a mensagem de erro 403 da AWS traz o ARN do papel | com o OK de Sirlande (P123), comentário (com o histórico de edições) e run apagados; logs de todos os runs varridos, sem nenhum número restante. As credenciais daquela sessão já estavam revogadas |
 
 ## Decisões
 
@@ -1414,6 +1549,8 @@ desde a E5, como prevenção).
 | D22 | 09/12 | **Sem merge na `main`**: a solução fica na `feature/terraform-aws`, a PR no fork fica aberta só para o comentário do plan, a tag `prova-p2-entrega` vai no commit final e os links do `entrega.md` usam a tag ou o hash | Sirlande (P104) | o enunciado aceita outra branch (linha 235); PR e merge não têm volta |
 | D23 | 09/12 | Não repetir o apply na AWS a partir do clone limpo | Sirlande (P106), por recomendação do Claude | o mesmo Terraform já foi aplicado em 02/12 e 08/12; o clone limpo cobriu testes, `validate` e Docker |
 | D24 | 09/12 | PR (fork ou disciplina) só depois de o passo a passo do professor rodar inteiro num `git clone` limpo | Sirlande (P97) | o professor avisou que PR aberta não tem volta e que a correção roda na máquina dele |
+| D25 | 09/12 | Refazer a verificação completa na AWS a partir de um clone limpo da tag (anula a D23 para este teste) e corrigir a PR #1 fechando e reabrindo, sem commit novo nem mover a tag | Sirlande (P123) | o V06 reprovou o check vermelho; o teste completo torna verdadeira a frase "executei o Guia de avaliação inteiro" |
+| D26 | 09/12 | Registro do processo depois da tag na própria `feature/terraform-aws` (não numa branch separada), com push só com o Lab válido (conferido no EC2) e antes de ~05h55; depois do último registro, a branch congela enquanto a PR #1 estiver aberta | Sirlande (P131) | um só lugar para o histórico; o risco do O43–O45 é controlado pela ordem dos passos |
 
 ## Pareceres da revisora
 
@@ -1424,3 +1561,4 @@ desde a E5, como prevenção).
 | V03 | E3–E6 | APROVADO COM AJUSTES, pode seguir para o apply (0 bloqueia, 4 ajuste, 6 sugestão); 10 aplicados | aceito (P32) |
 | V04 | E11 | APROVADO COM AJUSTES, nada bloqueia a entrega (0 bloqueia, 9 ajuste, 7 sugestão); 11 aplicados, 1 com Sirlande (prints), 4 agendados | aceito (P60) |
 | V05 | E11b | APROVADO COM AJUSTES (1 bloqueia, 8 ajuste, 4 sugestão) + 12 perguntas preparatórias respondidas (R1–R12); revisão das evidências em `V05-evidencias.md` | aceito com mudanças: item 1 pela D17 (P84), prints pela D18 (P96) |
+| V06 | E12 | REPROVADO (1 bloqueia: plan vermelho na PR #1 e número da conta exposto, O43–O45) → **APROVADO** na reverificação, depois das correções (D25); 3 sugestões novas: push com a PR aberta roda o plan, causa do O43 corrigida, contagem do destroy acrescentada | aceito (P123) |
