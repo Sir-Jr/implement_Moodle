@@ -203,7 +203,93 @@ estrutura dos módulos Terraform, comentários `# TODO:` nos arquivos de configu
 seções do template de arquitetura e o `health-check.sh`.
 
 
-## Avaliação
+## Guia de avaliação (para o professor)
 
-Rubrica do template em [`docs/evaluation-rubric.md`](docs/evaluation-rubric.md). Critério eliminatório: a presença de
-[`docs/architecture-design.md`](docs/architecture-design.md).
+Roteiro para conferir a prova: cerca de 10 minutos sem AWS (seção 2) e cerca de 30 minutos com o Learner Lab
+(seção 3). Todo o trabalho está na branch **`feature/terraform-aws`** deste fork. A rubrica do template está em
+[`docs/evaluation-rubric.md`](docs/evaluation-rubric.md), e o critério eliminatório, o
+[`docs/architecture-design.md`](docs/architecture-design.md), está presente e completo.
+
+### 1. Onde está cada entregável
+
+| # | Entregável (peso) | Onde está | Como conferir |
+|:-:|---|---|---|
+| 1 | Docker local (15%) | [`docker/`](docker/) | seção 2, passo 3 |
+| 2 | Terraform (30%) | [`terraform/`](terraform/): módulos `networking`, `database`, `compute` | seção 2, passo 2, e seção 3 |
+| 3 | Arquitetura (15%, eliminatório) | [`docs/architecture-design.md`](docs/architecture-design.md) e [`docs/img/arquitetura-aws.png`](docs/img/arquitetura-aws.png) | leitura; a "Rastreabilidade" liga cada requisito ao código e à verificação |
+| 4 | Workflow `terraform-plan.yml` (15%) | [`.github/workflows/terraform-plan.yml`](.github/workflows/terraform-plan.yml) | aba **Actions** do fork e comentário do plan na Pull Request |
+| 5 | Kiro (15%) | [`.kiro/specs/networking/`](.kiro/specs/networking/) e [`docs/processo/relatorio-kiro.md`](docs/processo/relatorio-kiro.md) | Spec com Requirements, Design e Tasks; Workflow `investigate` (K05) |
+| 6 | Organização (10%) | este README, [`.gitignore`](.gitignore), [`tests/`](tests/), histórico de commits | seção 2, passo 1 |
+
+As capturas de tela estão em [`docs/img/evidencias/`](docs/img/evidencias/), com o prefixo da etapa (`e7` deploy na AWS,
+`e8` CI, `e9` Kiro, `e10` ambiente local e testes, `e11`/`e11b` revisão final e teste de 08/12).
+
+### 2. Verificação rápida, sem AWS
+
+```bash
+git clone -b feature/terraform-aws https://github.com/Sir-Jr/implement_Moodle.git
+cd implement_Moodle
+
+# 1. Testes (sem acesso à AWS)
+pip install pytest hypothesis pyyaml
+pytest tests/ -q                        # esperado: 65 passed
+
+# 2. Terraform sem credenciais: só baixa o provider e confere sintaxe e formatação
+cd terraform
+terraform init -backend=false
+terraform fmt -check -recursive && terraform validate
+cd ..
+
+# 3. Moodle local: siga a seção "Ambiente Docker Local" (copiar o .env, subir, instalar)
+#    esperado: docker compose ps com db e moodle "healthy" e o Moodle em http://localhost:8080
+```
+
+O roteiro acima foi executado num `git clone` limpo em 09/12/2026: 65 testes, `validate` sem credenciais, build da
+imagem (cerca de 9 minutos na primeira vez), instalação em cerca de 1 minuto e `scripts/health-check.sh` com exit 0
+(prints `e11b-docker-compose-ps.png` e `e11b-moodle-local-dashboard.png`).
+
+### 3. Verificação completa na AWS (Learner Lab)
+
+Siga a seção [Infraestrutura AWS com Terraform](#infraestrutura-aws-com-terraform), passos 1 a 5, com
+`repo_ref = "feature/terraform-aws"` no `terraform.tfvars`. O esperado é: `plan` com **18 to add**; `apply` sem erros;
+o Moodle respondendo no `terraform output moodle_url` uns 15 a 20 minutos depois (o RDS e o build da imagem na EC2
+são as partes demoradas); `scripts/health-check.sh` com exit 0; `terraform destroy` no fim. Esse roteiro foi executado
+duas vezes (02/12 e 08/12); os prints estão em `docs/img/evidencias/e7-*` e `e11b-*`.
+
+### 4. Pontos que merecem atenção
+
+| Tema | O que foi decidido | Onde está a justificativa |
+|---|---|---|
+| Saída do `sg-app` | **irrestrita, como pede o enunciado**. A versão restrita (443, 80 e 5432 só para o `sg-db`) foi aplicada e testada no Lab em 08/12 e ficou como evolução, em [`docs/processo/evolucoes/`](docs/processo/evolucoes/) | `architecture-design.md`, "Varredura de segurança (Trivy)", AWS-0104 |
+| Banco isolado | RDS em subnets privadas, `publicly_accessible = false`, `sg-db` só aceita 5432 do `sg-app`, TLS obrigatório (`rds.force_ssl = 1` e `PGSSLMODE=require`) | `architecture-design.md`, "Security Group — RDS" e "RDS PostgreSQL" |
+| Senhas | variáveis `sensitive`, `.env` com `chmod 600` na EC2, sem `set -x` no `user_data`; os riscos que sobram (senha no `user_data` e no `tfstate`) estão documentados com a solução de produção | `architecture-design.md`, "Segurança" |
+| SSH | regra 22 só existe se `ssh_allowed_cidr` for informado, e só aceita um `/32` (validação na variável) | `terraform/variables.tf` e "Security Group — EC2" |
+| Reinício do Lab | ao reiniciar a sessão, a EC2 ganha outro DNS e o Moodle (com `wwwroot` gravado no 1º boot) deixa de responder: `apply`, testes e prints na mesma sessão | seção 3 deste README, passo 5 |
+| CI | 3 secrets do Lab (com `AWS_SESSION_TOKEN`); senhas do plan geradas e mascaradas no próprio job; actions fixadas por SHA; OIDC citado como evolução | seção [CI/CD](#cicd) e `architecture-design.md`, "Segurança" |
+| Uso do Kiro | a Spec gerada pelo Kiro foi revisada; cada ajuste manual tem motivo na tabela final do `design.md`; no Workflow `investigate`, duas conclusões foram rejeitadas com o fato que as desmente | `relatorio-kiro.md` |
+
+### 5. Onde a prova e o template divergem (vale a prova)
+
+| Tema | Template | Prova P2 | Aplicado |
+|---|---|---|---|
+| Tipo da EC2 | `t3.medium` | `t3.micro` | `t3.micro`, com 2 GiB de swap para o build da imagem |
+| Perfil IAM | `LabRole` via data source | `iam_instance_profile = "LabInstanceProfile"` | `LabInstanceProfile` |
+| Subnets públicas | 1 | 2 ou mais, em AZs diferentes | 2 |
+| Gatilho do plan | `workflow_dispatch` | a cada Pull Request, com comentário | `pull_request`, `push` em `feature/**` e `workflow_dispatch` |
+| Outputs | raiz: `ec2_public_dns`, `rds_endpoint`, `vpc_id` | `public_ip`, `public_dns` e dados do banco | os dois conjuntos |
+| Secrets | 2 | 3 (com `AWS_SESSION_TOKEN`) | 3 |
+
+### 6. Defeitos do template corrigidos
+
+| Arquivo | Defeito | Correção |
+|---|---|---|
+| `.github/workflows/terraform-validate.yml` | `hashFiles()` no `if` do job: o GitHub rejeitava o arquivo e registrava uma falha a cada push | condição removida, com comentário |
+| `docker/Dockerfile` | reprovado pelo próprio `docker-lint.yml` (hadolint DL3008 e DL3059) | `RUN`s unificados; DL3008 ignorado só na linha do `apt-get`, com justificativa |
+| `docker/docker-compose.yml` | volumes do código e dos dados com os nomes trocados | nomes corrigidos (corrigido com o agente Bug Fix do Kiro, K04) |
+
+### 7. Transparência do processo
+
+O planejamento, os prompts literais, os erros, as decisões e os pareceres de revisão estão em
+[`docs/processo/`](docs/processo/): [`plano-prova.md`](docs/processo/plano-prova.md),
+[`relatorio-claude.md`](docs/processo/relatorio-claude.md), [`relatorio-kiro.md`](docs/processo/relatorio-kiro.md) e
+[`pareceres/`](docs/processo/pareceres/) (V01 a V05).
